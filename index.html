@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script src="https://apis.google.com/_/scs/abc-static/_/js/k=gapi.lb.en.smUXTMp7CeY.O/m=gapi_iframes/rt=j/sv=1/d=1/ed=1/rs=AHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A/cb=gapi.loaded_0?le=scs" async=""></script><script data-bard-client-injected="true" data-gemini-firebase-bridge="true">(function() {
+  window.__firebase_config = "{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}";
+  window.__initial_auth_token = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImU1MzJlZTE3NDhmMzVlYzA5NDhjNzI4ODgzMWYwYjZmZTU3OThhZWIiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIwNTg3MjA4NDQzMDAxOTQ1NDM1MCIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzk0ZTliOTEwMmNmYmM4YTJfYXF1YW1hcF9jcm0uaHRtbC0yMDI2LTEyLTE3VDAxOjQxOjAyLjY3OTg0OFoifSwiZXhwIjoxNzk3NDc1MjYzLCJpYXQiOjE3OTc0NzE2NjMsImFsZyI6IlJTMjU2In0.mcmpK06Kjg8zPIOjGdzr-3GHD7GHrVzjWWppHydjlzVSRq6kaMlhxvAd1Q0WV2EKoYts43frOxnYDREE-QYAvrtfYE_geAL8KBAtjxyZA_kTFgLRzUUD23vK8Tc3vZVa7BvTji8QrBpKJzyb35dH7d72ErSa9X1qISRZ25Shcg87IJwKwxEuzvwa9Ai04ulnO2t1butCACuOgFcdeSnS4U6oqNBwoXE3xw7nS7HUDpGqvwHQWkOFN34GSPLQxXzEbL1Kimytixk4JT1VBegP9qIkRWLL5kHQLJzOT8ECq5ZUVPM-bXxFQmregG3gMAMF97vODJgen3PotNuiEdTltw";
+  window.__app_id = "c_94e9b9102cfbc8a2_aquamap_crm.html-2026-12-17T01:41:02.679848Z";
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+  var nextTokenPromiseId = 0;
+  var pendingTokenPromises = {};
+  window.addEventListener('message', function(event) {
+    var messageData = event.data;
+    if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      var promiseId = messageData.promiseId;
+      var pending = pendingTokenPromises[promiseId];
+      if (pending) {
+        delete pendingTokenPromises[promiseId];
+        if (messageData.success && typeof messageData.token === 'string') {
+          pending.resolve(messageData.token);
+        } else {
+          pending.reject(new Error(messageData.error || 'Token refresh failed from host.'));
+        }
+      }
+    }
+  });
+  window.requestNewFirebaseToken = function() {
+    var currentPromiseId = nextTokenPromiseId++;
+    var promise = new Promise(function(resolve, reject) {
+      pendingTokenPromises[currentPromiseId] = { resolve: resolve, reject: reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'REQUEST_NEW_FIREBASE_TOKEN',
+          promiseId: currentPromiseId
+        },
+        '*'
+      );
+    } else {
+      delete pendingTokenPromises[currentPromiseId];
+      return Promise.reject(new Error('No parent window to request token from.'));
+    }
+    return promise;
+  };
+})();</script>
+<script data-gemini-client-app-runtime="true" data-bard-client-injected="true">(function() {
+  // Rate limit: cap messages per 1000ms window to avoid freezing parent window on infinite log loops
+  var MAX_MESSAGES_PER_SEC = 100;
+  var windowStart = Date.now();
+  var sentCount = 0;
+  function postToParent(msg) {
+    var now = Date.now();
+    if (now - windowStart >= 1000) {
+      windowStart = now;
+      sentCount = 0;
+    }
+    if (sentCount >= MAX_MESSAGES_PER_SEC) {
+      return;
+    }
+    sentCount++;
+    window.parent.postMessage(msg, '*');
+  }
+
+  // 1. Console & Error Interception
+  var originalConsoleLog = console.log;
+  var originalConsoleWarn = console.warn;
+  var originalConsoleError = console.error;
+
+  function stringifyArg(arg) {
+    if (arg instanceof Error) {
+      return arg.message || String(arg);
+    }
+    if (typeof arg === 'object' && arg !== null) {
+      try {
+        return JSON.stringify(arg);
+      } catch (e) {
+        return '[Circular Object]';
+      }
+    }
+    return String(arg);
+  }
+
+  function stringifyArgs(args) {
+    var parts = [];
+    for (var i = 0; i < args.length; i++) {
+      parts.push(stringifyArg(args[i]));
+    }
+    return parts.join(' ');
+  }
+
+  function getErrorDetails(err) {
+    if (err instanceof Error) {
+      return {
+        message: err.message || String(err),
+        name: err.name || 'Error',
+        stack: err.stack || null
+      };
+    }
+    try {
+      return {
+        message: typeof err === 'string' ? err : JSON.stringify(err),
+        name: 'UnknownErrorType',
+        stack: null
+      };
+    } catch (e) {
+      return {
+        message: String(err),
+        name: 'UnknownErrorType',
+        stack: null
+      };
+    }
+  }
+
+  console.log = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var message = stringifyArgs(args);
+    postToParent({
+      type: 'log',
+      level: 'log',
+      message: message,
+      timestamp: Date.now()
+    });
+    if (originalConsoleLog) {
+      originalConsoleLog.apply(console, args);
+    }
+  };
+
+  console.warn = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var message = stringifyArgs(args);
+    postToParent({
+      type: 'log',
+      level: 'warn',
+      message: message,
+      timestamp: Date.now()
+    });
+    if (originalConsoleWarn) {
+      originalConsoleWarn.apply(console, args);
+    }
+  };
+
+  console.error = function() {
+    var args = Array.prototype.slice.call(arguments);
+    var errArg = null;
+    for (var i = 0; i < args.length; i++) {
+      if (args[i] instanceof Error || (args[i] && typeof args[i] === 'object' && 'stack' in args[i])) {
+        errArg = args[i];
+        break;
+      }
+    }
+    var first = args[0];
+    var details = getErrorDetails(errArg || first);
+    var name = first instanceof Error ? getErrorDetails(first).name : 'ConsoleLoggedError';
+    var message = args.length > 1 ? stringifyArgs(args) : details.message;
+    postToParent({
+      type: 'error',
+      source: 'CONSOLE_ERROR',
+      message: message,
+      name: name,
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+    if (originalConsoleError) {
+      originalConsoleError.apply(console, args);
+    }
+  };
+
+  window.addEventListener('error', function(event) {
+    var details = event.error ? getErrorDetails(event.error) : {
+      message: event.message || 'Script error',
+      name: 'GlobalError',
+      stack: null
+    };
+    postToParent({
+      type: 'error',
+      source: 'global',
+      message: details.message,
+      name: details.name,
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+  });
+
+  window.addEventListener('unhandledrejection', function(event) {
+    var details = getErrorDetails(event.reason);
+    postToParent({
+      type: 'error',
+      source: 'unhandledrejection',
+      message: details.message || 'Unhandled Promise Rejection',
+      name: details.name || 'UnhandledRejection',
+      stack: details.stack,
+      timestamp: Date.now()
+    });
+  });
+
+  // 2. Prevent Scroll Chaining
+(function() {
+  if (window.__GEMINI_SCROLL_CHAINING_GUARD_INSTALLED__) {
+    return;
+  }
+  window.__GEMINI_SCROLL_CHAINING_GUARD_INSTALLED__ = true;
+
+  var SCROLL_KEYS = {
+    'ArrowUp': 1, 'ArrowDown': 1, 'ArrowLeft': 1, 'ArrowRight': 1,
+    ' ': 1, 'Spacebar': 1, 'PageUp': 1, 'PageDown': 1, 'Home': 1, 'End': 1
+  };
+  var HORIZONTAL_KEYS = { 'ArrowLeft': 1, 'ArrowRight': 1 };
+  var SPACE_KEYS = { ' ': 1, 'Spacebar': 1 };
+  var INTERACTIVE_SPACE_SELECTOR =
+    "button, a, summary, [role='button'], [role='checkbox'], [role='tab'], [role='switch'], [role='menuitem'], [role='option'], [role='radio'], [role='slider']";
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    var tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+      tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  function isInteractiveSpaceTarget(target) {
+    if (!target) return false;
+    var tagName = target.tagName;
+    if (tagName === 'BUTTON' || tagName === 'A' || tagName === 'SUMMARY') {
+      return true;
+    }
+    return typeof target.closest === 'function' && Boolean(target.closest(INTERACTIVE_SPACE_SELECTOR));
+  }
+
+  function canScroll(node, horizontal) {
+    var overflows = horizontal ? node.scrollWidth > node.clientWidth
+                               : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    var style = window.getComputedStyle(node);
+    var overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  function hasScrollableAncestor(target, horizontal) {
+    var node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    var scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS[event.key]) return;
+    if (event.defaultPrevented) return;
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if (isTextEntryTarget(event.target)) return;
+    if (SPACE_KEYS[event.key] && isInteractiveSpaceTarget(event.target)) return;
+
+    var horizontal = !!HORIZONTAL_KEYS[event.key];
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(event.target, horizontal)) return;
+
+    event.preventDefault();
+  }, { passive: false });
+})();
+})();</script>
+<script data-bard-client-injected="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  var SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+  var PROTOCOL_RELATIVE_RE = /^\/\/[^/\s\\]/;
+
+  function postBlocked(href) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          type: 'blockedRelativeNavigation',
+          href: typeof href === 'string' ? href.slice(0, 200) : ''
+        },
+        '*'
+      );
+    }
+  }
+
+  function parseHttpUrl(raw) {
+    try {
+      var parsed = new URL(raw);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed;
+      }
+    } catch (err) {}
+    return null;
+  }
+
+  // SafeContentFrame runs on protocol 'blob:' with origin 'https://<hash>.scf.usercontent.goog'
+  // (or on 'https:' under unsafeDocumentWrite), so compare origin regardless of loc.protocol.
+  function isSameSandboxOriginHttpUrl(parsed) {
+    var loc = window.location;
+    return Boolean(loc && loc.origin && loc.origin !== 'null' && parsed.origin === loc.origin);
+  }
+
+  function isSameDocumentHashUrl(parsed) {
+    var loc = window.location;
+    if (!loc || !parsed.hash) {
+      return false;
+    }
+    return (
+      parsed.protocol === loc.protocol &&
+      parsed.origin === loc.origin &&
+      parsed.pathname === loc.pathname &&
+      parsed.search === loc.search
+    );
+  }
+
+  // Action-less forms and href="" resolve to the current blob: URL (plus a query string for GET),
+  // which cannot be re-fetched and lands on an error page instead of reloading the preview.
+  function isCurrentBlobDocumentUrl(parsed) {
+    var loc = window.location;
+    if (!loc || loc.protocol !== 'blob:' || parsed.protocol !== 'blob:') {
+      return false;
+    }
+    var currentHref = typeof loc.href === 'string' ? loc.href : '';
+    return parsed.href.split(/[?#]/)[0] === currentHref.split(/[?#]/)[0];
+  }
+
+  function getExternalBaseUrl() {
+    var baseEl = document.querySelector('base[href]');
+    if (!baseEl) {
+      return null;
+    }
+    var rawBase = (baseEl.getAttribute('href') || '').trim();
+    if (!rawBase) {
+      return null;
+    }
+    var candidate = PROTOCOL_RELATIVE_RE.test(rawBase) ? 'https:' + rawBase : rawBase;
+    var parsed = parseHttpUrl(candidate);
+    if (!parsed || isSameSandboxOriginHttpUrl(parsed)) {
+      return null;
+    }
+    return parsed;
+  }
+
+  function getTargetElement(target) {
+    if (!target) {
+      return null;
+    }
+    return target.nodeType === 1 ? target : target.parentElement || null;
+  }
+
+  function isPrimaryUnmodifiedClick(event) {
+    return (
+      (typeof event.button !== 'number' || event.button === 0) &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    );
+  }
+
+  function openExternalUrl(url) {
+    if (typeof window.open === 'function') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  function handleExternalOrSameOriginHttp(event, rawHref, parsed, targetAttr, forceOpenInNewTab) {
+    if (isSameDocumentHashUrl(parsed)) {
+      return;
+    }
+    if (isSameSandboxOriginHttpUrl(parsed)) {
+      event.preventDefault();
+      postBlocked(rawHref);
+      return;
+    }
+    if ((forceOpenInNewTab || targetAttr !== '_blank') && isPrimaryUnmodifiedClick(event)) {
+      event.preventDefault();
+      openExternalUrl(parsed.href);
+    }
+  }
+
+  // Bubble phase on window so guest SPA routers and document click listeners that call
+  // event.preventDefault() run before this fallback intercepts the navigation.
+  window.addEventListener('click', function(event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+    var element = getTargetElement(event.target);
+    if (!element || typeof element.closest !== 'function') {
+      return;
+    }
+    var anchor = element.closest('a[href], area[href]');
+    if (!anchor || anchor.hasAttribute('download')) {
+      return;
+    }
+    var rawHref = (anchor.getAttribute('href') || '').trim();
+    // Empty href="" is a cross-document navigation to the current document (or <base href>), so it
+    // falls through to the external-base / blocked handling below instead of returning early.
+    if (rawHref.charAt(0) === '#') {
+      return;
+    }
+    var targetAttr = (anchor.getAttribute('target') || '').trim().toLowerCase();
+    var isBlob = Boolean(window.location && window.location.protocol === 'blob:');
+
+    if (PROTOCOL_RELATIVE_RE.test(rawHref)) {
+      var protoUrl = parseHttpUrl('https:' + rawHref);
+      if (protoUrl) {
+        handleExternalOrSameOriginHttp(event, rawHref, protoUrl, targetAttr, isBlob);
+      }
+      return;
+    }
+
+    if (SCHEME_RE.test(rawHref)) {
+      var scheme = rawHref.slice(0, rawHref.indexOf(':') + 1).toLowerCase();
+      if (scheme === 'file:') {
+        event.preventDefault();
+        postBlocked(rawHref);
+        return;
+      }
+      if (scheme !== 'http:' && scheme !== 'https:') {
+        return;
+      }
+      var httpUrl = parseHttpUrl(rawHref);
+      if (httpUrl) {
+        handleExternalOrSameOriginHttp(event, rawHref, httpUrl, targetAttr, false);
+      }
+      return;
+    }
+
+    var externalBase = getExternalBaseUrl();
+    if (externalBase) {
+      try {
+        var resolvedExternal = new URL(rawHref, externalBase.href);
+        if (resolvedExternal.protocol === 'http:' || resolvedExternal.protocol === 'https:') {
+          if (targetAttr !== '_blank' && isPrimaryUnmodifiedClick(event)) {
+            event.preventDefault();
+            openExternalUrl(resolvedExternal.href);
+          }
+          return;
+        }
+      } catch (err) {}
+    }
+
+    event.preventDefault();
+    postBlocked(rawHref);
+  });
+
+  // Bubble-phase submit fallback so relative/same-origin/actionless <form> submissions are blocked
+  // on browsers without Navigation API and on target="_blank" forms while preserving SPA onSubmit
+  // handlers that call event.preventDefault() and in-document method="dialog" forms.
+  window.addEventListener('submit', function(event) {
+    if (event.defaultPrevented) {
+      return;
+    }
+    var element = getTargetElement(event.target);
+    if (!element) {
+      return;
+    }
+    var form =
+      element.tagName && element.tagName.toUpperCase() === 'FORM'
+        ? element
+        : typeof element.closest === 'function'
+          ? element.closest('form')
+          : null;
+    if (!form || typeof form.getAttribute !== 'function') {
+      return;
+    }
+    var submitter = event.submitter;
+    var hasSubmitterMethod = Boolean(
+      submitter && typeof submitter.hasAttribute === 'function' && submitter.hasAttribute('formmethod')
+    );
+    var method = (
+      (hasSubmitterMethod ? submitter.getAttribute('formmethod') : form.getAttribute('method')) || ''
+    )
+      .trim()
+      .toLowerCase();
+    if (method === 'dialog') {
+      return;
+    }
+    var hasSubmitterAction = Boolean(
+      submitter && typeof submitter.hasAttribute === 'function' && submitter.hasAttribute('formaction')
+    );
+    var rawAction = (
+      (hasSubmitterAction ? submitter.getAttribute('formaction') : form.getAttribute('action')) || ''
+    ).trim();
+
+    if (PROTOCOL_RELATIVE_RE.test(rawAction)) {
+      var protoActionUrl = parseHttpUrl('https:' + rawAction);
+      if (protoActionUrl && isSameSandboxOriginHttpUrl(protoActionUrl)) {
+        event.preventDefault();
+        postBlocked(rawAction);
+      }
+      return;
+    }
+
+    if (SCHEME_RE.test(rawAction)) {
+      var actionScheme = rawAction.slice(0, rawAction.indexOf(':') + 1).toLowerCase();
+      if (actionScheme === 'file:') {
+        event.preventDefault();
+        postBlocked(rawAction);
+        return;
+      }
+      if (actionScheme !== 'http:' && actionScheme !== 'https:') {
+        return;
+      }
+      var httpActionUrl = parseHttpUrl(rawAction);
+      if (httpActionUrl && isSameSandboxOriginHttpUrl(httpActionUrl)) {
+        event.preventDefault();
+        postBlocked(rawAction);
+      }
+      return;
+    }
+
+    var externalBase = getExternalBaseUrl();
+    if (externalBase) {
+      try {
+        var resolvedAction = new URL(rawAction, externalBase.href);
+        if (
+          (resolvedAction.protocol === 'http:' || resolvedAction.protocol === 'https:') &&
+          !isSameSandboxOriginHttpUrl(resolvedAction)
+        ) {
+          return;
+        }
+      } catch (err) {}
+    }
+
+    event.preventDefault();
+    postBlocked(rawAction);
+  });
+
+  // Defense-in-depth for cross-document relative navigations that bypass click/submit (for example
+  // programmatic form.submit() or clicks whose propagation was stopped without preventDefault).
+  if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+    window.navigation.addEventListener('navigate', function(event) {
+      if (
+        event.defaultPrevented ||
+        !event.cancelable ||
+        event.hashChange ||
+        event.downloadRequest ||
+        event.navigationType === 'reload'
+      ) {
+        return;
+      }
+      var dest = event.destination;
+      if (!dest || dest.sameDocument) {
+        return;
+      }
+      var destUrl = typeof dest.url === 'string' ? dest.url.trim() : '';
+      var isBlockedDest = false;
+      if (!destUrl || destUrl === 'about:blank' || destUrl === 'about:blank#blocked') {
+        isBlockedDest = true;
+      } else {
+        try {
+          var parsedDest = new URL(destUrl);
+          if (
+            parsedDest.protocol === 'file:' ||
+            ((parsedDest.protocol === 'http:' || parsedDest.protocol === 'https:') &&
+              isSameSandboxOriginHttpUrl(parsedDest)) ||
+            isCurrentBlobDocumentUrl(parsedDest)
+          ) {
+            isBlockedDest = true;
+          }
+        } catch (err) {
+          isBlockedDest = true;
+        }
+      }
+      if (!isBlockedDest) {
+        return;
+      }
+      event.preventDefault();
+      var sourceEl = event.sourceElement;
+      var reportedHref = '';
+      if (sourceEl && typeof sourceEl.getAttribute === 'function') {
+        reportedHref = (
+          sourceEl.getAttribute('formaction') ||
+          sourceEl.getAttribute('href') ||
+          sourceEl.getAttribute('action') ||
+          ''
+        ).trim();
+        if (!reportedHref && sourceEl.form && typeof sourceEl.form.getAttribute === 'function') {
+          reportedHref = (sourceEl.form.getAttribute('action') || '').trim();
+        }
+      }
+      if (
+        !reportedHref &&
+        destUrl &&
+        destUrl.charAt(0) !== ':' &&
+        destUrl.indexOf('blob:') !== 0 &&
+        destUrl !== 'about:blank' &&
+        destUrl !== 'about:blank#blocked'
+      ) {
+        reportedHref = destUrl;
+      }
+      postBlocked(reportedHref);
+    });
+  }
+})();</script>
+<script data-bard-client-injected="true" data-gemini-inline-edit="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  document.addEventListener('input', function(event) {
+    var target = event.target;
+    if (
+      target &&
+      (target.isContentEditable === true ||
+        (typeof target.hasAttribute === 'function' && target.hasAttribute('contenteditable')))
+    ) {
+      if (!document.documentElement) {
+        return;
+      }
+      var clonedDoc = document.cloneNode(true);
+      var injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      for (var i = 0; i < injectedScripts.length; i++) {
+        if (injectedScripts[i].parentNode) {
+          injectedScripts[i].parentNode.removeChild(injectedScripts[i]);
+        }
+      }
+      window.parent.postMessage(
+        {
+          type: 'inlineEdit',
+          html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+        },
+        '*'
+      );
+    }
+  });
+})();</script>
+<script data-bard-client-injected="true">(function() {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return;
+  }
+  var OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"][aria-expanded="true"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (var cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    var candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (var i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (err) {}
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0;
+  }
+
+  function hasTextSelection() {
+    var selection = typeof window.getSelection === 'function' ? window.getSelection() : null;
+    return Boolean(selection) && !selection.isCollapsed && String(selection.toString()).trim().length > 0;
+  }
+
+  function isPlainEscape(event) {
+    return event.key === 'Escape' &&
+      !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+      !event.isComposing && !event.repeat && event.keyCode !== 229;
+  }
+
+  var blockedOnCapture = false;
+  window.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      blockedOnCapture =
+        hasOpenOverlay() || isNonEmptySearchInput(event.target) || hasTextSelection();
+    }
+  }, { capture: true });
+
+  window.addEventListener('keydown', function(event) {
+    if (!isPlainEscape(event) || event.defaultPrevented || blockedOnCapture) {
+      return;
+    }
+    setTimeout(function() {
+      if (event.defaultPrevented) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'escapeKey' }, '*');
+      }
+    }, 0);
+  });
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#4f46e5">
+  <title>Himanshu RO — Service &amp; Customer CRM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root { --bg: #f8fafc; --p1: #4f46e5; --p2: #2563eb; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #0f172a; }
+    .grad-header { background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%); }
+    .grad-btn { background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%); }
+    .leaflet-container { z-index: 10; font-family: 'Inter', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #qr-code-box img, #qr-code-box canvas { margin: 0 auto; border-radius: 8px; }
+    @media print {
+      body * { visibility: hidden; }
+      #qr-print-area, #qr-print-area * { visibility: visible; }
+      #qr-print-area { position: fixed; inset: 0; margin: auto; width: 300px; height: fit-content; border: 2px solid #0f172a; }
+    }
+  </style>
+<script src="https://apis.google.com/js/api.js?onload=__iframefcb475372" type="text/javascript" charset="UTF-8" gapi_processed="true"></script></head>
+<body class="min-h-screen flex flex-col antialiased overflow-x-hidden pb-20 md:pb-6">
+
+  <!-- Sticky Indigo/Blue Compact Header -->
+  <header class="grad-header text-white sticky top-0 z-30 shadow-md rounded-b-2xl md:rounded-none">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center gap-2 sm:gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center border border-white/25 font-extrabold text-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="droplets" aria-hidden="true" class="lucide lucide-droplets w-5 h-5"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05"></path><path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"></path></svg>
+        </div>
+        <div>
+          <div class="font-extrabold text-base sm:text-lg leading-tight tracking-tight">Himanshu RO</div>
+          <div class="text-[10px] text-indigo-100 flex items-center gap-1.5">
+            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
+            <span id="sync-text">Live Team Sync • Offline Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Always-On Quick Lookup Bar -->
+      <div class="relative flex-1 min-w-[200px] order-3 sm:order-2 w-full sm:w-auto">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-4 h-4 text-indigo-200 absolute left-3 top-2.5 pointer-events-none"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+        <input id="quick-lookup" oninput="handleQuickLookup(this.value)" placeholder="Quick Lookup: Phone, Name, or RO-001..." class="w-full pl-9 pr-8 py-2 rounded-xl bg-white/15 border border-white/25 text-white placeholder-indigo-100 text-xs sm:text-sm focus:bg-white focus:text-slate-900 focus:placeholder-slate-400 focus:outline-none transition">
+        <button id="lookup-clear" onclick="clearQuickLookup()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-700"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+        <div id="lookup-results" class="hidden absolute left-0 right-0 mt-1.5 bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl z-50 max-h-96 overflow-y-auto divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Top Bar Action Buttons: Scan QR + Add -->
+      <div class="order-2 sm:order-3 ml-auto sm:ml-0 flex items-center gap-1.5 shrink-0">
+        <button onclick="openScannerModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="qr-code" aria-hidden="true" class="lucide lucide-qr-code w-4 h-4"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg><span>Scan QR</span>
+        </button>
+        <button onclick="openCustomerModal()" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold shadow-sm transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus" aria-hidden="true" class="lucide lucide-plus w-4 h-4"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg><span>Add</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Top Navigation Tabs -->
+    <nav class="hidden md:block bg-black/10 border-t border-white/10">
+      <div class="max-w-6xl mx-auto px-5 flex gap-1">
+        <button onclick="switchView('home')" data-nav="home" class="d-nav px-4 py-2.5 text-xs flex items-center gap-1.5 border-b-2 font-semibold border-transparent text-indigo-100 hover:text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="home" aria-hidden="true" class="lucide lucide-home w-3.5 h-3.5"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</button>
+        <button onclick="switchView('customers')" data-nav="customers" class="d-nav px-4 py-2.5 text-xs flex items-center gap-1.5 border-b-2 font-semibold border-transparent text-indigo-100 hover:text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-3.5 h-3.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>Customers</button>
+        <button onclick="switchView('map')" data-nav="map" class="d-nav px-4 py-2.5 text-xs flex items-center gap-1.5 border-b-2 font-semibold border-transparent text-indigo-100 hover:text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="map-pin" aria-hidden="true" class="lucide lucide-map-pin w-3.5 h-3.5"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>Map</button>
+        <button onclick="switchView('income')" data-nav="income" class="d-nav px-4 py-2.5 text-xs flex items-center gap-1.5 border-b-2 font-semibold border-transparent text-indigo-100 hover:text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="indian-rupee" aria-hidden="true" class="lucide lucide-indian-rupee w-3.5 h-3.5"><path d="m14 20-8-8h4c5.333 0 5.333-8 0-8"></path><path d="M6 4h12"></path><path d="M6 8h12"></path></svg>Income</button>
+        <button onclick="switchView('settings')" data-nav="settings" class="d-nav px-4 py-2.5 text-xs flex items-center gap-1.5 border-b-2 font-bold border-white text-white"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" aria-hidden="true" class="lucide lucide-settings w-3.5 h-3.5"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings &amp; Data</button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+    <!-- ==================== VIEW 1: HOME (DASHBOARD) ==================== -->
+    <section id="view-home" class="space-y-4">
+      <!-- Optimized Compact 2x2 / 4-Col KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Total Customers</div>
+          <div id="kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">65</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-[10px] font-bold uppercase text-orange-500">RO Sales</div>
+          <div id="kpi-sales" class="text-2xl font-extrabold text-orange-600 mt-1">18</div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-[10px] font-bold uppercase text-rose-500">Overdue &amp; Due ≤7d</div>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-over" class="text-2xl font-extrabold text-rose-600">10</span>
+            <span id="kpi-soon-lbl" class="text-xs font-bold text-amber-600">+ 8 soon</span>
+          </div>
+        </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-[10px] font-bold uppercase text-emerald-600">Service Value Due</div>
+          <div id="kpi-val" class="text-2xl font-extrabold text-emerald-700 mt-1">₹6,450</div>
+        </div>
+      </div>
+
+      <!-- Current Month Income + Batch WhatsApp Sender -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Current Month Income Card -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-sm text-slate-900">Current Month Income</h2>
+              <p id="home-month-lbl" class="text-xs text-slate-400">Dec 2026</p>
+            </div>
+            <button onclick="switchView('income')" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold">Income Tracker →</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100">
+              <div class="text-[10px] font-bold uppercase text-indigo-500">Expected (Due)</div>
+              <div id="home-inc-exp" class="text-xl font-extrabold text-indigo-700 mt-0.5">₹6,360</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+              <div class="text-[10px] font-bold uppercase text-emerald-600">Realized (Collected)</div>
+              <div id="home-inc-real" class="text-xl font-extrabold text-emerald-700 mt-0.5">₹0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Batch WhatsApp Reminder Sender -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="font-bold text-sm text-slate-900">Batch WhatsApp Reminders</h2>
+              <p class="text-xs text-slate-500">Queue all overdue &amp; due (≤7d) customers sequentially.</p>
+            </div>
+            <span id="batch-due-pill" class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold">18 due</span>
+          </div>
+          <button onclick="startBatch()" class="w-full py-2.5 rounded-xl grad-btn text-white text-xs font-bold shadow-sm hover:opacity-95">
+            Send All Due / Overdue Customers
+          </button>
+          <div id="batch-box" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex justify-between items-center text-xs font-bold">
+              <span id="batch-current" class="text-slate-700 truncate">Ready</span>
+              <span id="batch-count" class="text-indigo-600 shrink-0">0 / 0</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div id="batch-bar" class="h-full grad-btn transition-all duration-300" style="width:0%"></div>
+            </div>
+            <button onclick="sendNextDue()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              Open Next WhatsApp Chat →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Needs Attention List -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-bold text-sm text-slate-900">Needs Attention <span id="att-count" class="text-xs font-semibold text-slate-400 ml-1">(18)</span></h2>
+          <button onclick="switchView('customers')" class="text-xs font-bold text-indigo-600 hover:underline">All Customers →</button>
+        </div>
+        <div id="attention-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CUSTOMERS ==================== -->
+    <section id="view-customers" class="hidden space-y-3">
+      <!-- Filter Pills + Quick Scan -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="setCustPill('all')" data-pill="all" class="c-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white">All</button>
+          <button onclick="setCustPill('sales')" data-pill="sales" class="c-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">RO Sales</button>
+          <button onclick="setCustPill('service')" data-pill="service" class="c-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">Filter Service</button>
+          <button onclick="setCustPill('overdue')" data-pill="overdue" class="c-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">Overdue</button>
+          <button onclick="setCustPill('soon')" data-pill="soon" class="c-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-600">Due ≤7d</button>
+        </div>
+        <button onclick="openScannerModal()" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="qr-code" aria-hidden="true" class="lucide lucide-qr-code w-3.5 h-3.5"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg><span>Scan</span>
+        </button>
+      </div>
+
+      <!-- Search & Locality Filter -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="sm:col-span-2 relative">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="search" aria-hidden="true" class="lucide lucide-search w-4 h-4 text-slate-400 absolute left-3 top-2.5"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>
+          <input id="c-search" oninput="renderCustomers()" placeholder="Search name, phone, area, RO-ID..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <select id="c-locality" onchange="renderCustomers()" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"><option value="">All Localities</option><option value="Avantika">Avantika</option><option value="Basaidharapur">Basaidharapur</option><option value="Bharat vihar">Bharat vihar</option><option value="Budh vihar">Budh vihar</option><option value="Karala">Karala</option><option value="Karan vihar">Karan vihar</option><option value="Krishan vihar">Krishan vihar</option><option value="Mangolpuri">Mangolpuri</option><option value="Paschim vihar">Paschim vihar</option><option value="Prashant vihar">Prashant vihar</option><option value="Rohini Sec 7">Rohini Sec 7</option><option value="Rohini sector 13">Rohini sector 13</option><option value="Rohini sector 15">Rohini sector 15</option><option value="Rohini sector 24">Rohini sector 24</option><option value="Rohini sector 28">Rohini sector 28</option><option value="Sec 22">Sec 22</option><option value="Shahdara">Shahdara</option><option value="Sultanpuri">Sultanpuri</option><option value="Sunder vihar">Sunder vihar</option><option value="Tarun Enclave">Tarun Enclave</option></select>
+      </div>
+
+      <div id="cust-count-lbl" class="text-xs font-medium text-slate-500 px-1">Showing 65 of 65 customers</div>
+      <div id="customers-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: INTERACTIVE MAP ==================== -->
+    <section id="view-map" class="hidden space-y-3">
+      <div class="bg-white p-3 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap gap-2">
+          <select id="m-locality" onchange="renderMap()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white"><option value="">All Localities</option><option value="Avantika">Avantika</option><option value="Basaidharapur">Basaidharapur</option><option value="Bharat vihar">Bharat vihar</option><option value="Budh vihar">Budh vihar</option><option value="Karala">Karala</option><option value="Karan vihar">Karan vihar</option><option value="Krishan vihar">Krishan vihar</option><option value="Mangolpuri">Mangolpuri</option><option value="Paschim vihar">Paschim vihar</option><option value="Prashant vihar">Prashant vihar</option><option value="Rohini Sec 7">Rohini Sec 7</option><option value="Rohini sector 13">Rohini sector 13</option><option value="Rohini sector 15">Rohini sector 15</option><option value="Rohini sector 24">Rohini sector 24</option><option value="Rohini sector 28">Rohini sector 28</option><option value="Sec 22">Sec 22</option><option value="Shahdara">Shahdara</option><option value="Sultanpuri">Sultanpuri</option><option value="Sunder vihar">Sunder vihar</option><option value="Tarun Enclave">Tarun Enclave</option></select>
+          <select id="m-status" onchange="renderMap()" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white">
+            <option value="">All Statuses</option>
+            <option value="over">Overdue (Red)</option>
+            <option value="soon">Due Soon / Today (Amber)</option>
+            <option value="on">On Track (Green)</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap gap-3 text-xs font-medium text-slate-600">
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-500"></i>Overdue</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-amber-500"></i>Due ≤7d</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-500"></i>On Track</span>
+        </div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+        <div id="leaflet-map" class="w-full h-[65vh] min-h-[400px]"></div>
+      </div>
+      <p id="map-stats" class="text-xs text-slate-500 text-center"></p>
+    </section>
+
+    <!-- ==================== VIEW 4: MONTHLY INCOME ==================== -->
+    <section id="view-income" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div>
+          <h2 class="font-bold text-base text-slate-900">Monthly Income Tracker (Aug 2026 – Dec 2027)</h2>
+          <p class="text-xs text-slate-500">Expected revenue from upcoming service due dates vs. Realized revenue from machine sales &amp; completed services.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+            <div class="text-[10px] font-bold uppercase text-indigo-600">Expected Total</div>
+            <div id="inc-tot-exp" class="text-xl font-extrabold text-indigo-700 mt-0.5">₹0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+            <div class="text-[10px] font-bold uppercase text-emerald-600">Realized Total</div>
+            <div id="inc-tot-real" class="text-xl font-extrabold text-emerald-700 mt-0.5">₹0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-100">
+            <div class="text-[10px] font-bold uppercase text-orange-600">Machine Sales</div>
+            <div id="inc-tot-sales" class="text-xl font-extrabold text-orange-700 mt-0.5">₹0</div>
+          </div>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-100">
+            <div class="text-[10px] font-bold uppercase text-sky-600">Filter Services</div>
+            <div id="inc-tot-srv" class="text-xl font-extrabold text-sky-700 mt-0.5">₹0</div>
+          </div>
+        </div>
+      </div>
+      <div id="income-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 5: SETTINGS & DATA ==================== -->
+    <section id="view-settings" class="space-y-4 hidden">
+      <!-- Filter Catalogue -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-sm text-slate-900">Filter Catalogue</h2>
+            <p class="text-xs text-slate-500">Default intervals, selling prices, and business costs.</p>
+          </div>
+          <button onclick="openFilterModal()" class="px-3 py-1.5 rounded-xl grad-btn text-white text-xs font-bold">+ Add Filter</button>
+        </div>
+        <div id="filter-catalogue" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- WhatsApp Template -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div>
+          <h2 class="font-bold text-sm text-slate-900">WhatsApp Reminder Template</h2>
+          <p class="text-xs text-slate-500">Placeholders: <code class="bg-slate-100 px-1 rounded">{name}</code> <code class="bg-slate-100 px-1 rounded">{filter}</code> <code class="bg-slate-100 px-1 rounded">{due}</code> <code class="bg-slate-100 px-1 rounded">{area}</code> <code class="bg-slate-100 px-1 rounded">{price}</code></p>
+        </div>
+        <textarea id="wa-template" rows="7" class="w-full p-3 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <button onclick="saveTemplate()" class="px-4 py-2 rounded-xl grad-btn text-white text-xs font-bold">Save Template</button>
+      </div>
+
+      <!-- Backup, Import & Reset -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+        <div>
+          <h2 class="font-bold text-sm text-slate-900">Import, Backup &amp; Pre-loaded Data</h2>
+          <p class="text-xs text-slate-500">Export Refill Register compatible JSON, import JSON (auto-clubs machine+service duplicates) or HTML tables, or reset to the 65 JC records.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button onclick="exportBackupJSON()" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download w-4 h-4"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Download JSON Backup</button>
+          <button onclick="document.getElementById('import-file').click()" class="px-3 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="upload" aria-hidden="true" class="lucide lucide-upload w-4 h-4"><path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg>Import JSON or HTML</button>
+          <button onclick="confirmResetJC()" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="rotate-ccw" aria-hidden="true" class="lucide lucide-rotate-ccw w-4 h-4"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>Reset to 65 JC Data</button>
+          <input id="import-file" type="file" accept=".json,.html,.htm" class="hidden" onchange="handleImportFile(event)">
+        </div>
+        <button onclick="downloadAppHTML()" class="w-full py-2.5 rounded-xl grad-btn text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-code" aria-hidden="true" class="lucide lucide-file-code w-4 h-4"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 12.5 8 15l2 2.5"></path><path d="m14 12.5 2 2.5-2 2.5"></path></svg>Download index.html (Ready to Host Live)
+        </button>
+      </div>
+
+      <!-- Team Account Card (Visible when live Firebase login is active) -->
+      <div id="team-account-card" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between gap-3 hidden">
+        <div>
+          <h2 class="font-bold text-sm text-slate-900">Team Account</h2>
+          <p id="team-user-email" class="text-xs text-slate-500">himanshuro9818@gmail.com</p>
+        </div>
+        <button onclick="handleTeamLogout()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Sign Out</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-2 left-2.5 right-2.5 bg-white border border-slate-200 rounded-2xl shadow-xl z-30 grid grid-cols-5 p-1">
+    <button onclick="switchView('home')" data-nav="home" class="m-nav flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="home" aria-hidden="true" class="lucide lucide-home w-4 h-4 mb-0.5"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</button>
+    <button onclick="switchView('customers')" data-nav="customers" class="m-nav flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="users" aria-hidden="true" class="lucide lucide-users w-4 h-4 mb-0.5"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><path d="M16 3.128a4 4 0 0 1 0 7.744"></path><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><circle cx="9" cy="7" r="4"></circle></svg>Customers</button>
+    <button onclick="switchView('map')" data-nav="map" class="m-nav flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="map-pin" aria-hidden="true" class="lucide lucide-map-pin w-4 h-4 mb-0.5"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>Map</button>
+    <button onclick="switchView('income')" data-nav="income" class="m-nav flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold text-slate-500"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="indian-rupee" aria-hidden="true" class="lucide lucide-indian-rupee w-4 h-4 mb-0.5"><path d="m14 20-8-8h4c5.333 0 5.333-8 0-8"></path><path d="M6 4h12"></path><path d="M6 8h12"></path></svg>Income</button>
+    <button onclick="switchView('settings')" data-nav="settings" class="m-nav flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold bg-indigo-50 text-indigo-700"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" aria-hidden="true" class="lucide lucide-settings w-4 h-4 mb-0.5"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings</button>
+  </nav>
+
+  <!-- Slide-Over Customer Profile Drawer (All 4 Core Modules) -->
+  <div id="drawer-bg" onclick="closeDrawer()" class="hidden fixed inset-0 bg-slate-900/45 z-40"></div>
+  <aside id="drawer" class="fixed top-0 right-0 h-full w-full max-w-2xl bg-white shadow-2xl z-50 translate-x-full transition-transform duration-200 flex flex-col">
+    <div class="px-4 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+      <div class="min-w-0">
+        <h3 id="d-name" class="font-extrabold text-base truncate"></h3>
+        <p id="d-sub" class="text-xs text-slate-500 truncate"></p>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="d-edit" class="p-2 rounded-xl hover:bg-slate-200 text-slate-700" title="Edit Profile"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="pencil" aria-hidden="true" class="lucide lucide-pencil w-4 h-4"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg></button>
+        <button id="d-del" class="p-2 rounded-xl hover:bg-rose-100 text-rose-600" title="Delete Customer"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-4 h-4"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></button>
+        <button onclick="closeDrawer()" class="p-2 rounded-xl hover:bg-slate-200 text-slate-700"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+    </div>
+    <div id="d-body" class="flex-1 overflow-y-auto p-4 space-y-5"></div>
+  </aside>
+
+  <!-- Modal: Add/Edit Customer -->
+  <div id="modal-cust" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b flex justify-between items-center"><h3 id="mc-title" class="font-bold text-sm">Add Customer</h3><button onclick="closeModal('modal-cust')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+      <form onsubmit="saveCustomer(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <input type="hidden" id="cf-id">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-semibold text-slate-600 mb-1">Customer ID</label><input id="cf-code" readonly="" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 border font-mono"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Customer Type</label><select id="cf-type" class="w-full px-2.5 py-2 rounded-xl border bg-white"><option>Residential</option><option>Commercial</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-semibold text-slate-600 mb-1">Full Name *</label><input id="cf-name" required="" class="w-full px-2.5 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Phone (10-digit) *</label><input id="cf-phone" required="" inputmode="tel" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-semibold text-slate-600 mb-1">Locality / Area *</label><input id="cf-area" required="" placeholder="e.g., Krishan vihar" class="w-full px-2.5 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Referral Source</label><input id="cf-ref" placeholder="Walk-in / Referral / Google" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        </div>
+        <div><label class="block font-semibold text-slate-600 mb-1">Full Address</label><input id="cf-addr" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        <div class="p-2.5 bg-slate-50 rounded-xl border space-y-2">
+          <div class="flex justify-between items-center"><span class="font-semibold text-slate-700">GPS Coordinates (Auto-filled by area if blank)</span><button type="button" onclick="captureGPS()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold">Capture GPS</button></div>
+          <div class="grid grid-cols-2 gap-2"><input id="cf-lat" type="number" step="any" placeholder="Latitude" class="px-2.5 py-1.5 rounded-lg border bg-white"><input id="cf-lng" type="number" step="any" placeholder="Longitude" class="px-2.5 py-1.5 rounded-lg border bg-white"></div>
+        </div>
+        <div><label class="block font-semibold text-slate-600 mb-1">Notes</label><textarea id="cf-notes" rows="2" class="w-full px-2.5 py-2 rounded-xl border"></textarea></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-cust')" class="px-3.5 py-2 rounded-xl border font-semibold">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl grad-btn text-white font-bold">Save Customer</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit RO Unit + AMC -->
+  <div id="modal-unit" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b flex justify-between items-center"><h3 id="mu-title" class="font-bold text-sm">Add RO Unit</h3><button onclick="closeModal('modal-unit')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+      <form onsubmit="saveUnit(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <input type="hidden" id="uf-id"><input type="hidden" id="uf-cid">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-semibold text-slate-600 mb-1">RO Unit ID *</label><input id="uf-code" required="" class="w-full px-2.5 py-2 rounded-xl border font-mono"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Ownership</label><select id="uf-own" class="w-full px-2.5 py-2 rounded-xl border bg-white"><option>Purchased</option><option>Rented</option></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block font-semibold text-slate-600 mb-1">Brand &amp; Model</label><input id="uf-model" placeholder="e.g., Kent / Domestic RO" class="w-full px-2.5 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Capacity (LPH)</label><input id="uf-cap" placeholder="15 LPH" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold text-slate-600 mb-1">Sale / Install Date</label><input id="uf-inst" type="date" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">RO Sale Price (₹)</label><input id="uf-mprice" type="number" min="0" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div class="flex items-end pb-1"><label class="flex items-center gap-1.5 font-semibold text-orange-700 cursor-pointer"><input id="uf-issale" type="checkbox" class="rounded">RO Machine Sale</label></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold text-slate-600 mb-1">Filter Type</label><select id="uf-ftype" onchange="applyFilterDefaults()" class="w-full px-2 py-2 rounded-xl border bg-white"></select></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Interval (Days)</label><input id="uf-int" type="number" min="1" value="90" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Service Price (₹)</label><input id="uf-sprice" type="number" min="0" value="300" class="w-full px-2 py-2 rounded-xl border"></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold text-slate-600 mb-1">Next Due Date *</label><input id="uf-due" type="date" required="" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Input TDS</label><input id="uf-in" type="number" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Output TDS</label><input id="uf-out" type="number" class="w-full px-2 py-2 rounded-xl border"></div>
+        </div>
+        <div><label class="block font-semibold text-slate-600 mb-1">Membrane &amp; Filter Specs</label><input id="uf-specs" placeholder="Sediment, Pre-Carbon, RO Membrane, UV/UF, Mineral" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        <!-- AMC & Warranty Section -->
+        <div class="p-3 bg-slate-50 rounded-xl border space-y-2">
+          <div class="font-bold text-slate-700">AMC &amp; Warranty</div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="uf-amc" class="px-2 py-1.5 rounded-lg border bg-white"><option>None</option><option>Pay-per-Visit</option><option>Non-Comprehensive</option><option>Comprehensive</option></select>
+            <select id="uf-pay" class="px-2 py-1.5 rounded-lg border bg-white"><option>Paid</option><option>Pending</option><option>Partial</option></select>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><label class="block text-[10px] text-slate-500">Start</label><input id="uf-amcs" type="date" class="w-full px-2 py-1.5 rounded-lg border bg-white"></div>
+            <div><label class="block text-[10px] text-slate-500">Expiry</label><input id="uf-amce" type="date" class="w-full px-2 py-1.5 rounded-lg border bg-white"></div>
+            <div><label class="block text-[10px] text-slate-500">Value (₹)</label><input id="uf-amcv" type="number" min="0" class="w-full px-2 py-1.5 rounded-lg border bg-white"></div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-unit')" class="px-3.5 py-2 rounded-xl border font-semibold">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl grad-btn text-white font-bold">Save RO Unit</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Log Service / Replacement -->
+  <div id="modal-srv" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b flex justify-between items-center"><h3 class="font-bold text-sm">Log Service / Replacement</h3><button onclick="closeModal('modal-srv')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+      <form onsubmit="saveService(event)" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <input type="hidden" id="sf-cid"><input type="hidden" id="sf-uid">
+        <div id="sf-banner" class="p-2.5 rounded-xl bg-indigo-50 text-indigo-900 font-bold"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold text-slate-600 mb-1">Ticket ID</label><input id="sf-tkt" readonly="" class="w-full px-2 py-2 rounded-xl bg-slate-100 border font-mono"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Date *</label><input id="sf-date" type="date" required="" onchange="updateSrvNextDue()" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Type</label><select id="sf-type" class="w-full px-2 py-2 rounded-xl border bg-white"><option value="filter_service">Filter Service</option><option value="machine_sale">Machine Sale</option><option value="complaint">Complaint</option></select></div>
+        </div>
+        <div><label class="block font-semibold text-slate-600 mb-1">Parts Replaced</label><input id="sf-parts" placeholder="e.g., Sediment + Pre-Carbon Filter" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold text-slate-600 mb-1">New Output TDS</label><input id="sf-tds" type="number" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Technician</label><input id="sf-tech" placeholder="Name" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Amount (₹)</label><input id="sf-amt" type="number" min="0" class="w-full px-2 py-2 rounded-xl border"></div>
+        </div>
+        <div><label class="block font-semibold text-slate-600 mb-1">Next Due Date (Auto +interval, editable) *</label><input id="sf-due" type="date" required="" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-srv')" class="px-3.5 py-2 rounded-xl border font-semibold">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save &amp; Record Income</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Filter Type -->
+  <div id="modal-filter" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="px-4 py-3 border-b flex justify-between items-center"><h3 id="mf-title" class="font-bold text-sm">Add Filter Type</h3><button onclick="closeModal('modal-filter')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+      <form onsubmit="saveFilter(event)" class="p-4 space-y-3 text-xs">
+        <input type="hidden" id="ff-id">
+        <div><label class="block font-semibold text-slate-600 mb-1">Filter Name *</label><input id="ff-name" required="" class="w-full px-2.5 py-2 rounded-xl border"></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="block font-semibold text-slate-600 mb-1">Interval (d)</label><input id="ff-int" type="number" min="1" value="90" required="" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Sell (₹)</label><input id="ff-price" type="number" min="0" value="300" class="w-full px-2 py-2 rounded-xl border"></div>
+          <div><label class="block font-semibold text-slate-600 mb-1">Cost (₹)</label><input id="ff-cost" type="number" min="0" value="0" class="w-full px-2 py-2 rounded-xl border"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('modal-filter')" class="px-3.5 py-2 rounded-xl border font-semibold">Cancel</button><button type="submit" class="px-4 py-2 rounded-xl grad-btn text-white font-bold">Save Filter</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Printable QR Sticker -->
+  <div id="modal-qr" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-5 space-y-4">
+      <div class="flex justify-between items-center"><h3 class="font-bold text-sm">Printable RO QR Tag</h3><button onclick="closeModal('modal-qr')"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+      <div id="qr-print-area" class="p-4 rounded-xl border-2 border-slate-900 bg-white text-center space-y-2">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">HIMANSHU RO</div>
+        <div class="text-[10px] text-slate-400 -mt-1">Scan for Service History</div>
+        <div id="qr-code-box" class="flex justify-center py-1"></div>
+        <div id="qr-uid" class="font-mono font-extrabold text-base text-slate-900"></div>
+        <div id="qr-model" class="text-xs font-semibold text-slate-700"></div>
+        <div id="qr-cust" class="text-[11px] text-slate-500 border-t pt-1.5"></div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-qr')" class="px-3.5 py-2 rounded-xl border text-xs font-semibold">Close</button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="printer" aria-hidden="true" class="lucide lucide-printer w-3.5 h-3.5"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg>Print</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: QR Scanner (Live Camera + Image Upload + Manual + Demo) -->
+  <div id="modal-scanner" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-900/60">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b flex justify-between items-center bg-slate-50">
+        <div class="flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="qr-code" aria-hidden="true" class="lucide lucide-qr-code w-4 h-4 text-indigo-600"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>
+          <h3 class="font-bold text-sm text-slate-900">Scan RO QR → Service History</h3>
+        </div>
+        <button onclick="closeScannerModal()" class="p-1 rounded-lg hover:bg-slate-200"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-4 h-4"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs">
+        <!-- Camera Viewport -->
+        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 relative min-h-[210px] flex items-center justify-center">
+          <div id="qr-reader" class="w-full"></div>
+          <div id="qr-cam-placeholder" class="text-center p-6 text-slate-400 space-y-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="camera" aria-hidden="true" class="lucide lucide-camera w-8 h-8 mx-auto text-slate-500"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg>
+            <p class="text-xs">Tap <strong>Start Camera</strong> to scan any Himanshu RO sticker.</p>
+          </div>
+        </div>
+        <div id="qr-err" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium"></div>
+
+        <!-- Camera Controls & Image Upload -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-cam-toggle" onclick="toggleCameraScanner()" class="py-2.5 rounded-xl grad-btn text-white font-bold flex items-center justify-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="camera" aria-hidden="true" class="lucide lucide-camera w-4 h-4"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg><span>Start Camera</span>
+          </button>
+          <button onclick="document.getElementById('qr-file-input').click()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold flex items-center justify-center gap-1.5">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="image" aria-hidden="true" class="lucide lucide-image w-4 h-4"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg><span>Upload QR Image</span>
+          </button>
+          <input id="qr-file-input" type="file" accept="image/*" class="hidden" onchange="scanQRImage(event)">
+        </div>
+
+        <!-- Manual Fallback & Demo Scan -->
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <label class="block font-semibold text-slate-600">Or Enter Unit ID / Customer ID / Phone:</label>
+          <div class="flex gap-2">
+            <input id="qr-manual-input" placeholder="e.g., RO-001, CUST-001, or 9899360300" onkeydown="if(event.key==='Enter')handleScannedCode(this.value)" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <button onclick="handleScannedCode(document.getElementById('qr-manual-input').value)" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-bold">Open</button>
+          </div>
+          <button onclick="handleScannedCode('RO-001')" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 font-bold">
+            ⚡ Demo Scan (RO-001 — Sachin Garg)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Action (No native confirm()) -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-xs p-4 space-y-3">
+      <h4 id="confirm-title" class="font-bold text-sm text-slate-900">Confirm</h4>
+      <p id="confirm-msg" class="text-xs text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('modal-confirm')" class="px-3 py-1.5 rounded-xl border text-xs font-semibold">Cancel</button>
+        <button id="confirm-yes" class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team Login Overlay (Auto-activates when MY_FIREBASE_CONFIG is filled in) -->
+  <div id="auth-screen" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl grad-btn text-white flex items-center justify-center"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="droplets" aria-hidden="true" class="lucide lucide-droplets w-5 h-5"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05"></path><path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"></path></svg></div>
+        <div>
+          <h2 class="font-extrabold text-base text-slate-900">Himanshu RO Workplace</h2>
+          <p class="text-xs text-slate-500">Sign in to sync live team data</p>
+        </div>
+      </div>
+      <div id="auth-err" class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium hidden">Invalid email or password. Ask admin to verify your account.</div>
+      <form onsubmit="handleTeamLogin(event)" class="space-y-3 text-xs">
+        <div><label class="block font-semibold text-slate-600 mb-1">Staff Email</label><input id="auth-email" type="email" required="" placeholder="himanshu@ro.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+        <div><label class="block font-semibold text-slate-600 mb-1">Password</label><input id="auth-pass" type="password" required="" placeholder="••••••••" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"></div>
+        <button id="auth-btn" type="submit" class="w-full py-2.5 rounded-xl grad-btn text-white font-bold text-sm shadow-sm">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-200 pointer-events-none translate-y-16 opacity-0">
+    <div id="toast-msg" class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold whitespace-nowrap">Loaded 65 JC customers &amp; 66 transactions!</div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== LIVE DEPLOYMENT CONFIG ====================
+    // Connected to your live Himanshu RO Firebase project:
+    const MY_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDwgR3_QAny5b_UoiAljsCtM9srMPf-Vm8",
+      authDomain: "himanshu-ro.firebaseapp.com",
+      projectId: "himanshu-ro",
+      storageBucket: "himanshu-ro.firebasestorage.app",
+      messagingSenderId: "130631746732",
+      appId: "1:130631746732:web:47e76bd902fc77963ccb09",
+      measurementId: "G-VZ6Q678W85"
+    };
+
+    // ==================== CONSTANTS & PRE-LOADED DATA ====================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'himanshu-ro-crm';
+    const DEFAULT_WA_TEMPLATE = `🔔 Himanshu RO — Filter Service Reminder\n\nDear {name},\nYour {filter} is due for replacement/service around {due}{area}.\n\nService value: ₹{price}\n\nPlease reply YES or call us to book the replacement/service visit.\n\nThank you!\n— Himanshu RO`;
+
+    const AREA_COORDS = {
+      'krishan vihar': [28.7075, 77.0815], 'budh vihar': [28.7115, 77.0875],
+      'sultanpuri': [28.6980, 77.0680], 'basaidharapur': [28.6590, 77.1360],
+      'karala': [28.7380, 77.0320], 'mangolpuri': [28.6950, 77.0870],
+      'rohini sector 24': [28.7265, 77.0885], 'rohini sec 7': [28.7088, 77.1185],
+      'rohini sector 13': [28.7235, 77.1290], 'rohini sector 15': [28.7295, 77.1210],
+      'rohini sector 28': [28.7450, 77.0940], 'sec 22': [28.7160, 77.0640],
+      'bharat vihar': [28.6090, 77.0490], 'shahdara': [28.6731, 77.2896],
+      'tarun enclave': [28.6930, 77.1280], '116 tarun enclave': [28.6930, 77.1280],
+      'prashant vihar': [28.7140, 77.1360], 'avantika': [28.7110, 77.1010],
+      'sunder vihar': [28.6740, 77.0880], 'karan vihar': [28.6940, 77.0460],
+      'paschim vihar': [28.6692, 77.0928]
+    };
+
+    // All 65 deduplicated JC customers: [Name, Phone10, Area, FullAddress, HasMachineSale, MachinePrice, SaleDate, LastServiceDate, Interval, ServicePrice, NextDue, Notes, ExtraLogs]
+    const JC_SEED = [
+      ["Sachin Garg","9899360300","Krishan vihar","O 50 Krishan vihar",0,0,"","2026-09-21",90,300,"2026-12-20",""],
+      ["Lalit","9250390816","Basaidharapur","Basaidharapur",0,0,"","2026-11-06",90,350,"2027-02-04",""],
+      ["Bhawana Saini","7683010741","Krishan vihar","Krishan vihar",1,6000,"2026-11-11","2026-11-11",90,300,"2027-02-09","Clubbed RO sale + auto-service"],
+      ["Subodh Sharma","8510891877","Bharat vihar","Bharat vihar",1,6200,"2026-10-04","2026-10-04",90,300,"2027-01-02","Clubbed RO sale + auto-service"],
+      ["Vikas Prabhakar","9999310177","Budh vihar","Budh vihar",0,0,"","2026-08-30",90,300,"2026-11-28",""],
+      ["Bb","8586049696","Krishan vihar","Krishan vihar",0,0,"","2026-11-09",90,600,"2027-02-07",""],
+      ["Purushottam singh","9555009143","Karala","Karala",0,0,"","2026-11-20",90,600,"2027-02-18",""],
+      ["Poonam Mishra","9891378030","Sultanpuri","F-1/199-200 sultanpuri near shagun restaurant",1,2600,"2026-10-03","2026-10-03",90,300,"2027-01-01","Clubbed RO sale + auto-service"],
+      ["Vinod kumar","7210221294","Krishan vihar","Krishan vihar",1,5500,"2026-11-24","2026-11-24",90,220,"2027-02-22","Clubbed RO sale + auto-service"],
+      ["Premlata","9318334331","Budh vihar","Budh vihar",0,0,"","2026-10-02",90,250,"2026-12-31",""],
+      ["Rajpal garg","9213762182","Budh vihar","Budh vihar",1,0,"2026-08-09","2026-08-09",90,300,"2026-11-07","Clubbed RO sale + auto-service"],
+      ["Vinod Sharma","7210246487","Krishan vihar","Krishan vihar",0,0,"","2026-11-06",90,350,"2027-02-04",""],
+      ["Shabnam Khan","7827244734","Mangolpuri","Mangolpuri",0,0,"","2026-11-23",90,300,"2027-02-21",""],
+      ["Neetu Gupta","9911116160","Rohini sector 24","Rohini sector 24",0,0,"","2026-10-07",90,300,"2027-01-05",""],
+      ["Shezad Ahmad","9205430571","Krishan vihar","Krishan vihar",1,0,"2026-11-23","2026-11-23",90,250,"2027-02-21","Clubbed RO sale + auto-service"],
+      ["Bhudev prasad","9289853857","Krishan vihar","Krishan vihar",1,2200,"2026-09-20","2026-09-20",90,300,"2026-12-19","Clubbed RO sale + auto-service"],
+      ["Rahul Chauhan","8130891995","Krishan vihar","Krishan vihar",0,0,"","2026-10-04",90,300,"2027-01-02",""],
+      ["Israel Malik","9811550761","Krishan vihar","Krishan vihar",1,8000,"2026-09-25","2026-09-25",90,600,"2026-12-24","Clubbed RO sale + auto-service"],
+      ["Satish Bhasin","8800405907","Shahdara","Shahdara",1,5200,"2026-09-29","2026-09-29",90,300,"2026-12-28","Clubbed RO sale + auto-service"],
+      ["Megha Jindal","9899993205","Tarun Enclave","116 tarun enclave",0,0,"","2026-09-14",90,300,"2026-12-13",""],
+      ["Ram Dwarapuria","9555114499","Rohini Sec 7","Rohini Sec 7",0,0,"","2026-08-09",90,300,"2026-11-07",""],
+      ["Annu","8130626174","Prashant vihar","Prashant vihar",0,0,"","2026-11-20",90,600,"2027-02-18",""],
+      ["Ruksana","9211155149","Krishan vihar","Krishan vihar",0,0,"","2026-11-06",90,300,"2027-02-04",""],
+      ["Preeti Parlour","8588832471","Budh vihar","Budh vihar",1,5700,"2026-11-06","2026-11-06",90,300,"2027-02-04","Commercial · Clubbed RO sale + auto-service"],
+      ["Anil tyagi motors","9811387469","Krishan vihar","Krishan vihar",1,1100,"2026-10-01","2026-10-01",90,300,"2026-12-30","Commercial · Clubbed RO sale + auto-service"],
+      ["Krishan","9999458431","Krishan vihar","Krishan vihar",0,0,"","2026-11-09",90,600,"2027-02-07",""],
+      ["Ashu Sharma","8375990667","Krishan vihar","Krishan vihar",0,0,"","2026-10-02",90,600,"2026-12-31",""],
+      ["Madhu","8448646216","Krishan vihar","Krishan vihar",0,0,"","2026-10-05",90,300,"2027-01-03",""],
+      ["Amrit kaur","9818588662","Rohini sector 13","Rohini sector 13",0,0,"","2026-10-10",90,600,"2027-01-08",""],
+      ["Arun Prajapati","8130049974","Krishan vihar","Krishan vihar",0,0,"","2026-11-09",90,900,"2027-02-07",""],
+      ["Shiv Kumar","9871229767","Avantika","Avantika",0,0,"","2026-11-01",90,300,"2027-01-30",""],
+      ["Deepanshu vats","8882252105","Karala","Karala",0,0,"","2026-11-20",90,350,"2027-02-18",""],
+      ["Ram Kishore","8010548889","Krishan vihar","Krishan vihar",0,0,"","2026-10-04",90,550,"2027-01-02",""],
+      ["Pooja Chopra","9999122707","Sunder vihar","Sunder vihar",0,0,"","2026-10-08",90,300,"2027-01-06",""],
+      ["Munna lal","8700748059","Krishan vihar","Krishan vihar",1,6500,"2026-11-22","2026-11-22",90,600,"2027-02-20","Clubbed RO sale + auto-service"],
+      ["Gaurav Kumar","7508449231","Rohini sector 28","Rohini sector 28",0,0,"","2026-08-26",90,300,"2026-11-24",""],
+      ["Sujit Rana","9717561026","Sec 22","Sec 22",0,0,"","2026-11-03",90,200,"2027-02-01",""],
+      ["Deepak haritash","9210886537","Krishan vihar","Krishan vihar",0,0,"","2026-11-19",90,300,"2027-02-17",""],
+      ["Dinesh Solanki","7065210817","Budh vihar","T-1/68 budh vihar phase -1",1,4000,"2026-09-25","2026-09-25",90,300,"2026-12-24","Clubbed RO sale + auto-service · Shared phone with Mohit Pal"],
+      ["Saud raza","7678639338","Krishan vihar","Krishan vihar",0,0,"","2026-11-18",90,600,"2027-02-16",""],
+      ["Geet Parlor","9797905384","Rohini sector 15","Rohini sector 15",0,0,"","2026-10-14",90,300,"2027-01-12","Commercial"],
+      ["Nitu K","9211230418","Krishan vihar","Krishan vihar",0,0,"","2026-10-12",90,300,"2027-01-10",""],
+      ["Sumit Sharma","8506071780","Krishan vihar","Krishan vihar",1,5800,"2026-09-20","2026-09-20",90,300,"2026-12-19","Clubbed RO sale + auto-service"],
+      ["Sneha singh","7011410251","Budh vihar","Budh vihar",1,6000,"2026-11-06","2026-11-06",90,300,"2027-02-04","Clubbed RO sale + auto-service"],
+      ["Harinarayan","8368044918","Krishan vihar","Krishan vihar",0,0,"","2026-11-23",90,220,"2027-02-21",""],
+      ["Chetan","7838815580","Krishan vihar","Krishan vihar",0,0,"","2026-10-05",90,250,"2027-01-03",""],
+      ["Jagdish","9268044699","Krishan vihar","Krishan vihar",1,5500,"2026-09-30","2026-09-30",80,300,"2026-12-19","Clubbed RO sale (80d) + auto-service"],
+      ["Savita Sachdeva","7428975399","Basaidharapur","Basaidharapur",1,6000,"2026-11-05","2026-11-05",90,350,"2027-02-03","Clubbed RO sale + auto-service"],
+      ["Sarvesh Saini","9312188372","Krishan vihar","Krishan vihar",0,0,"","2026-09-25",90,300,"2026-12-24",""],
+      ["Rinku Mathur","9212126000","Budh vihar","Budh vihar",0,0,"","2026-11-04",90,600,"2027-02-02",""],
+      ["Praveen","9999993523","Krishan vihar","Krishan vihar",0,0,"","2026-10-04",90,600,"2027-01-02",""],
+      ["Pushpender","8750309165","Krishan vihar","Krishan vihar",0,0,"","2026-10-06",90,300,"2027-01-04",""],
+      ["Mohit Pal","7065210817","Budh vihar","i.47 2nd floor",0,0,"","2026-09-26",90,300,"2026-12-25","Shared phone with Dinesh Solanki"],
+      ["Hari Gupta","9871915264","Krishan vihar","Krishan vihar",1,0,"2026-08-13","2026-08-13",90,600,"2026-11-11","Clubbed RO sale + auto-service"],
+      ["Diwakar","9990879813","Krishan vihar","Krishan vihar",0,0,"","2026-10-05",90,300,"2027-01-03","Clubbed 2 service entries (2026-10-04 ₹250 & 2026-10-05 ₹300)",[["2026-10-04","filter_service",250,"Filter"]]],
+      ["Rajesh Varun","7827532604","Karan vihar","Karan vihar",0,0,"","2026-11-03",90,600,"2027-02-01",""],
+      ["Ajit Kumar Sharma","9990232344","Krishan vihar","Krishan vihar",0,0,"","2026-10-10",90,600,"2027-01-08",""],
+      ["Hemant","8802318063","Sultanpuri","Sultanpuri",0,0,"","2026-10-08",90,300,"2027-01-06",""],
+      ["Sudarshan kumar","8178959172","Budh vihar","Budh vihar",0,0,"","2026-09-12",90,250,"2026-12-11",""],
+      ["Dhani Ram Rathi","9716330720","Sultanpuri","Sultanpuri",0,0,"","2026-08-18",90,300,"2026-11-16",""],
+      ["Kanhayia Aggarwal","8595645388","Budh vihar","Budh vihar",0,0,"","2026-09-14",90,300,"2026-12-13",""],
+      ["Gaurav Thakur","7011230456","Krishan vihar","Krishan vihar",0,0,"","2026-09-13",90,300,"2026-12-12",""],
+      ["Sunil sharma","9582206770","Krishan vihar","Krishan vihar",0,0,"","2026-11-20",90,250,"2027-02-18",""],
+      ["Bg DD","9667669202","Paschim vihar","Paschim vihar",0,0,"","2026-09-21",90,800,"2026-12-20",""],
+      ["Adi","9250726349","Krishan vihar","Krishan vihar",0,0,"","2026-09-26",90,260,"2026-12-25",""]
+    ];
+
+    // ==================== STATE ====================
+    let db = null, auth = null, user = null, cloud = false, seeded = false, unsubs = [];
+    let customers = [], units = [], logs = [], filters = [];
+    let settings = { messageTemplate: DEFAULT_WA_TEMPLATE };
+    let activeCid = null, highlightUid = null, custPill = 'all', batchQueue = [], batchIdx = 0;
+    let map = null, markerLayer = null, html5Qr = null, camRunning = false;
+
+    // ==================== HELPERS ====================
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    const normPhone = p => { let d = String(p||'').replace(/\D/g,''); if (d.length > 10 && d.startsWith('91')) d = d.slice(-10); if (d.length > 10 && d.startsWith('0')) d = d.slice(-10); return d; };
+    const waPhone = p => { const d = normPhone(p); return d.length === 10 ? '91' + d : d; };
+    const money = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+    const addDays = (iso, n) => { const d = new Date((iso || todayISO()) + 'T00:00:00'); d.setDate(d.getDate() + Number(n || 90)); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+    const daysLeft = iso => { if (!iso) return 999; const a = new Date(); a.setHours(0,0,0,0); const b = new Date(iso + 'T00:00:00'); return Math.round((b - a) / 86400000); };
+    const fmtDate = iso => iso ? new Intl.DateTimeFormat('en-IN', { day:'2-digit', month:'short', year:'numeric' }).format(new Date(iso + 'T00:00:00')) : '—';
+    const monthKey = iso => String(iso || '').slice(0, 7);
+    const monthLabel = mk => { if (!/^\d{4}-\d{2}$/.test(mk)) return mk; const [y, m] = mk.split('-').map(Number); return new Intl.DateTimeFormat('en-IN', { month:'short', year:'numeric' }).format(new Date(y, m - 1, 1)); };
+
+    const toast = (msg, isErr = false) => {
+      const t = $('toast'), m = $('toast-msg');
+      m.textContent = msg;
+      m.className = `${isErr ? 'bg-rose-600' : 'bg-slate-900'} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold whitespace-nowrap`;
+      t.classList.remove('translate-y-16', 'opacity-0');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => t.classList.add('translate-y-16', 'opacity-0'), 2600);
+    };
+
+    const geocodeArea = (area, idx = 0) => {
+      const key = String(area || '').trim().toLowerCase();
+      const base = AREA_COORDS[key] || Object.entries(AREA_COORDS).find(([k]) => key.includes(k))?.[1] || [28.7041, 77.1025];
+      // Deterministic spiral jitter (~0.0015 deg) so pins in same locality never overlap
+      const angle = (idx * 137.5) * (Math.PI / 180);
+      const r = 0.0005 + (idx % 7) * 0.00028;
+      return [+(base[0] + Math.sin(angle) * r).toFixed(5), +(base[1] + Math.cos(angle) * r).toFixed(5)];
+    };
+
+    const getUnitStatus = u => {
+      if (!u || !u.nextServiceDue) return 'on';
+      const d = daysLeft(u.nextServiceDue);
+      return d < 0 ? 'over' : d === 0 ? 'today' : d <= 7 ? 'soon' : 'on';
+    };
+    const getCustPrimaryUnit = cid => {
+      const cu = units.filter(u => u.customerId === cid);
+      return cu.sort((a, b) => (a.nextServiceDue || '9999').localeCompare(b.nextServiceDue || '9999'))[0] || null;
+    };
+    const getCustStatus = cid => getUnitStatus(getCustPrimaryUnit(cid));
+    const statusBadge = st => ({
+      over: '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">OVERDUE</span>',
+      today: '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-700">DUE TODAY</span>',
+      soon: '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">DUE SOON</span>',
+      on: '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">ON TRACK</span>'
+    }[st] || '');
+
+    const buildWaMsg = (c, u) => {
+      const tpl = settings.messageTemplate || DEFAULT_WA_TEMPLATE;
+      const areaTxt = c.area ? ` (${c.area})` : '';
+      return tpl
+        .replaceAll('{name}', c.name || 'Customer')
+        .replaceAll('{filter}', u?.filterType || 'Filter')
+        .replaceAll('{due}', fmtDate(u?.nextServiceDue))
+        .replaceAll('{area}', areaTxt)
+        .replaceAll('{price}', Number(u?.servicePrice || 0).toLocaleString('en-IN'));
+    };
+    const waUrl = (c, u) => `https://wa.me/${waPhone(c.phone)}?text=${encodeURIComponent(buildWaMsg(c, u))}`;
+    const gmapUrl = c => c.lat && c.lng ? `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent((c.address || c.area || '') + ' Delhi')}`;
+
+    // ==================== FIREBASE & SEEDING ====================
+    // Shared Himanshu RO team workspace path so all phones sync the same live data
+    const colRef = name => collection(db, 'artifacts', appId, 'public', 'data', name);
+    const docRef = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
+    function buildSeedObjects() {
+      const sCust = [], sUnits = [], sLogs = [];
+      let tktNum = 1001;
+      JC_SEED.forEach((r, i) => {
+        const [name, phone, area, address, hasSale, mPrice, saleDate, lastDate, interval, sPrice, nextDue, notes, extraLogs] = r;
+        const idxStr = String(i + 1).padStart(3, '0');
+        const cid = `jc-c-${idxStr}`, uid = `jc-u-${idxStr}`;
+        const [lat, lng] = geocodeArea(area, i);
+        const isComm = /commercial|parlour|parlor|motors/i.test(name + ' ' + notes);
+        sCust.push({
+          id: cid, customerCode: `CUST-${idxStr}`, name, phone: normPhone(phone),
+          area, address, type: isComm ? 'Commercial' : 'Residential',
+          referralSource: 'JC Register', lat, lng, notes
+        });
+        sUnits.push({
+          id: uid, customerId: cid, unitCode: `RO-${idxStr}`,
+          brandModel: hasSale ? 'Domestic RO System' : 'RO Purifier', capacity: '15 LPH',
+          ownership: 'Purchased', isMachineSale: !!hasSale, machinePrice: mPrice,
+          installDate: saleDate || lastDate, filterType: 'Filter',
+          interval: interval || 90, servicePrice: sPrice || 300,
+          lastServiceDate: lastDate, nextServiceDue: nextDue,
+          specs: 'Sediment, Pre-Carbon, RO Membrane', inTds: null, outTds: null,
+          amcType: 'Pay-per-Visit', amcStart: '', amcExpiry: '', amcValue: 0, amcPaymentStatus: 'Paid'
+        });
+        if (hasSale) {
+          sLogs.push({
+            id: `jc-l-${tktNum}`, ticketId: `TKT-${tktNum++}`, customerId: cid, unitId: uid,
+            customerName: name, date: saleDate || lastDate, type: 'machine_sale',
+            partsReplaced: 'New RO Machine Installation', newTds: null, technician: 'JC Team',
+            amount: mPrice, filterType: 'Filter'
+          });
+        } else {
+          sLogs.push({
+            id: `jc-l-${tktNum}`, ticketId: `TKT-${tktNum++}`, customerId: cid, unitId: uid,
+            customerName: name, date: lastDate, type: 'filter_service',
+            partsReplaced: 'Filter', newTds: null, technician: 'JC Team',
+            amount: sPrice, filterType: 'Filter'
+          });
+        }
+        if (Array.isArray(extraLogs)) {
+          extraLogs.forEach(([eDate, eType, eAmt, eFilter]) => {
+            sLogs.push({
+              id: `jc-l-${tktNum}`, ticketId: `TKT-${tktNum++}`, customerId: cid, unitId: uid,
+              customerName: name, date: eDate, type: eType,
+              partsReplaced: eFilter || 'Filter', newTds: null, technician: 'JC Team',
+              amount: eAmt, filterType: eFilter || 'Filter'
+            });
+          });
+        }
+      });
+      const sFilters = [{ id: 'jc-f-01', name: 'Filter', interval: 90, price: 300, cost: 0 }];
+      return { sCust, sUnits, sLogs, sFilters };
+    }
+
+    async function seedJCData(forceClear = false) {
+      const { sCust, sUnits, sLogs, sFilters } = buildSeedObjects();
+      if (cloud && user) {
+        if (forceClear) {
+          for (const c of customers) await deleteDoc(docRef('customers', c.id));
+          for (const u of units) await deleteDoc(docRef('ro_units', u.id));
+          for (const l of logs) await deleteDoc(docRef('service_logs', l.id));
+          for (const f of filters) await deleteDoc(docRef('filters', f.id));
+        }
+        const batch = writeBatch(db);
+        sCust.forEach(({ id, ...d }) => batch.set(docRef('customers', id), d));
+        sUnits.forEach(({ id, ...d }) => batch.set(docRef('ro_units', id), d));
+        sLogs.forEach(({ id, ...d }) => batch.set(docRef('service_logs', id), d));
+        sFilters.forEach(({ id, ...d }) => batch.set(docRef('filters', id), d));
+        batch.set(docRef('settings', 'main'), { messageTemplate: DEFAULT_WA_TEMPLATE });
+        await batch.commit();
+      } else {
+        customers = sCust; units = sUnits; logs = sLogs; filters = sFilters;
+        settings = { messageTemplate: DEFAULT_WA_TEMPLATE };
+        renderAll();
+      }
+      toast('Loaded 65 JC customers & 66 transactions!');
+    }
+
+    function startLiveSync() {
+      unsubs.forEach(fn => fn()); unsubs = [];
+      let initSnapCount = 0;
+      const onFirstSync = () => {
+        if (++initSnapCount === 4 && !seeded && customers.length === 0) {
+          seeded = true;
+          seedJCData(false);
+        }
+      };
+
+      unsubs.push(onSnapshot(colRef('customers'), s => {
+        customers = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        onFirstSync(); renderAll();
+      }, e => console.error('customers err:', e)));
+
+      unsubs.push(onSnapshot(colRef('ro_units'), s => {
+        units = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        onFirstSync(); renderAll();
+      }, e => console.error('units err:', e)));
+
+      unsubs.push(onSnapshot(colRef('service_logs'), s => {
+        logs = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        onFirstSync(); renderAll();
+      }, e => console.error('logs err:', e)));
+
+      unsubs.push(onSnapshot(colRef('filters'), s => {
+        filters = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        onFirstSync(); renderAll();
+      }, e => console.error('filters err:', e)));
+
+      unsubs.push(onSnapshot(docRef('settings', 'main'), s => {
+        if (s.exists() && s.data().messageTemplate) settings = s.data();
+        $('wa-template').value = settings.messageTemplate || DEFAULT_WA_TEMPLATE;
+      }, e => console.error('settings err:', e)));
+    }
+
+    window.handleTeamLogin = async e => {
+      e.preventDefault();
+      $('auth-err').classList.add('hidden');
+      $('auth-btn').disabled = true; $('auth-btn').textContent = 'Signing in...';
+      try {
+        await signInWithEmailAndPassword(auth, $('auth-email').value.trim(), $('auth-pass').value);
+      } catch (err) {
+        $('auth-err').textContent = 'Invalid email or password. Ask admin to verify your account.';
+        $('auth-err').classList.remove('hidden');
+      } finally {
+        $('auth-btn').disabled = false; $('auth-btn').textContent = 'Sign In';
+      }
+    };
+
+    window.handleTeamLogout = async () => {
+      if (!auth) return;
+      unsubs.forEach(fn => fn()); unsubs = [];
+      await signOut(auth);
+      toast('Signed out');
+    };
+
+    async function boot() {
+      try {
+        const isLiveCustom = Boolean(MY_FIREBASE_CONFIG.apiKey && MY_FIREBASE_CONFIG.projectId);
+        const cfg = isLiveCustom
+          ? MY_FIREBASE_CONFIG
+          : (typeof __firebase_config !== 'undefined' && __firebase_config ? JSON.parse(__firebase_config) : null);
+
+        if (cfg) {
+          const app = initializeApp(cfg);
+          auth = getAuth(app);
+          try {
+            db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+          } catch (_) {
+            db = getFirestore(app);
+          }
+
+          if (isLiveCustom) {
+            // Production multi-phone mode: require team Email/Password sign-in
+            onAuthStateChanged(auth, u => {
+              user = u;
+              if (u) {
+                cloud = true;
+                $('auth-screen').classList.add('hidden');
+                $('team-account-card').classList.remove('hidden');
+                $('team-user-email').textContent = u.email || u.uid;
+                $('sync-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+                $('sync-text').textContent = 'Live Team Sync • Offline Ready';
+                startLiveSync();
+              } else {
+                cloud = false;
+                $('auth-screen').classList.remove('hidden');
+                $('team-account-card').classList.add('hidden');
+              }
+            });
+            return;
+          }
+
+          // Preview environment mode
+          const cred = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+            ? await signInWithCustomToken(auth, __initial_auth_token)
+            : await signInAnonymously(auth);
+          user = cred.user;
+          cloud = true;
+          $('sync-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-300';
+          $('sync-text').textContent = 'Live Cloud Sync';
+          startLiveSync();
+          return;
+        }
+      } catch (e) { console.warn('Using in-memory mode:', e.message); }
+      $('sync-dot').className = 'w-1.5 h-1.5 rounded-full bg-sky-300';
+      $('sync-text').textContent = 'Local Session Mode';
+      await seedJCData(false);
+      $('wa-template').value = settings.messageTemplate;
+    }
+
+    // ==================== NAVIGATION ====================
+    window.switchView = v => {
+      ['home', 'customers', 'map', 'income', 'settings'].forEach(x => $(`view-${x}`).classList.toggle('hidden', x !== v));
+      document.querySelectorAll('.d-nav').forEach(b => {
+        const active = b.dataset.nav === v;
+        b.className = `d-nav px-4 py-2.5 text-xs flex items-center gap-1.5 border-b-2 ${active ? 'font-bold border-white text-white' : 'font-semibold border-transparent text-indigo-100 hover:text-white'}`;
+      });
+      document.querySelectorAll('.m-nav').forEach(b => {
+        const active = b.dataset.nav === v;
+        b.className = `m-nav flex flex-col items-center py-1.5 rounded-xl text-[10px] font-bold ${active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500'}`;
+      });
+      if (v === 'map') setTimeout(initMap, 60);
+      if (v === 'income') renderIncome();
+      if (v === 'settings') renderSettings();
+      lucide.createIcons();
+    };
+
+    function renderAll() {
+      const areas = [...new Set(customers.map(c => c.area).filter(Boolean))].sort();
+      ['c-locality', 'm-locality'].forEach(id => {
+        const cur = $(id).value;
+        $(id).innerHTML = '<option value="">All Localities</option>' + areas.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+        $(id).value = cur;
+      });
+      renderHome();
+      renderCustomers();
+      if (!$('view-income').classList.contains('hidden')) renderIncome();
+      if (!$('view-settings').classList.contains('hidden')) renderSettings();
+      if (!$('view-map').classList.contains('hidden')) renderMap();
+      if (activeCid) renderDrawer(activeCid);
+      lucide.createIcons();
+    }
+
+    // ==================== INSTANT HEADER QUICK LOOKUP ====================
+    window.handleQuickLookup = q => {
+      const s = q.trim().toLowerCase(), box = $('lookup-results');
+      $('lookup-clear').classList.toggle('hidden', !s);
+      if (!s) return box.classList.add('hidden');
+      const hits = customers.filter(c => {
+        const cu = units.filter(u => u.customerId === c.id);
+        return (c.phone || '').includes(s) || (c.name || '').toLowerCase().includes(s) ||
+          (c.customerCode || '').toLowerCase().includes(s) || cu.some(u => (u.unitCode || '').toLowerCase().includes(s));
+      }).slice(0, 6);
+      box.classList.remove('hidden');
+      if (!hits.length) return box.innerHTML = '<div class="p-4 text-xs text-slate-400 text-center">No matching customer or RO-ID found.</div>';
+      box.innerHTML = hits.map(c => {
+        const u = getCustPrimaryUnit(c.id);
+        return `<div class="p-3 hover:bg-slate-50 space-y-2">
+          <div class="flex justify-between items-start gap-2 cursor-pointer" onclick="openDrawer('${c.id}');clearQuickLookup()">
+            <div>
+              <div class="font-bold text-sm">${esc(c.name)} <span class="font-normal text-xs text-slate-500">(${esc(c.phone)})</span></div>
+              <div class="text-[11px] text-slate-500">${esc(c.area || '—')} &bull; ${u ? `${esc(u.brandModel)} (${esc(u.unitCode)})` : 'No RO Unit'}</div>
+            </div>
+            ${statusBadge(getUnitStatus(u))}
+          </div>
+          ${u ? `<div class="flex flex-wrap gap-3 text-[11px] bg-slate-50 px-2.5 py-1.5 rounded-lg text-slate-600">
+            <span><strong>Due:</strong> ${fmtDate(u.nextServiceDue)}</span>
+            <span><strong>TDS:</strong> ${u.outTds ?? '—'} ppm</span>
+            <span><strong>Service:</strong> ${money(u.servicePrice)}</span>
+          </div>` : ''}
+          <div class="flex gap-1.5">
+            <a href="tel:${esc(c.phone)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold">Call</a>
+            <a href="${waUrl(c, u)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">WhatsApp</a>
+            ${u ? `<button onclick="openServiceModal('${c.id}','${u.id}');clearQuickLookup()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Log Service</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    };
+    window.clearQuickLookup = () => { $('quick-lookup').value = ''; $('lookup-results').classList.add('hidden'); $('lookup-clear').classList.add('hidden'); };
+
+    // ==================== VIEW 1: HOME (DASHBOARD) ====================
+    function renderHome() {
+      const roSales = units.filter(u => u.isMachineSale).length;
+      const dueToday = units.filter(u => daysLeft(u.nextServiceDue) === 0);
+      const dueSoon = units.filter(u => { const d = daysLeft(u.nextServiceDue); return d > 0 && d <= 7; });
+      const overdue = units.filter(u => daysLeft(u.nextServiceDue) < 0);
+      const dueAll = units.filter(u => daysLeft(u.nextServiceDue) <= 7);
+      const dueVal = dueAll.reduce((s, u) => s + Number(u.servicePrice || 0), 0);
+
+      $('kpi-total').textContent = customers.length;
+      $('kpi-sales').textContent = roSales;
+      $('kpi-over').textContent = overdue.length;
+      $('kpi-soon-lbl').textContent = `+ ${dueToday.length + dueSoon.length} soon`;
+      $('kpi-val').textContent = money(dueVal);
+      $('batch-due-pill').textContent = `${dueAll.length} due`;
+
+      // Current month income
+      const curMK = monthKey(todayISO());
+      $('home-month-lbl').textContent = monthLabel(curMK);
+      const curExp = units.filter(u => monthKey(u.nextServiceDue) === curMK).reduce((s, u) => s + Number(u.servicePrice || 0), 0);
+      const curReal = logs.filter(l => monthKey(l.date) === curMK).reduce((s, l) => s + Number(l.amount || 0), 0);
+      $('home-inc-exp').textContent = money(curExp);
+      $('home-inc-real').textContent = money(curReal);
+
+      // Needs Attention list (Overdue & Due <= 7d sorted by due date)
+      const attUnits = [...dueAll].sort((a, b) => (a.nextServiceDue || '').localeCompare(b.nextServiceDue || ''));
+      $('att-count').textContent = `(${attUnits.length})`;
+      $('attention-list').innerHTML = !attUnits.length
+        ? '<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-xs text-slate-400">All customers are on track! No services due in the next 7 days.</div>'
+        : attUnits.map(u => {
+            const c = customers.find(x => x.id === u.customerId);
+            if (!c) return '';
+            const d = daysLeft(u.nextServiceDue);
+            const rel = d < 0 ? `${Math.abs(d)}d overdue` : d === 0 ? 'Due today' : `Due in ${d}d`;
+            return `<div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between gap-3">
+              <div class="flex justify-between items-start gap-2 cursor-pointer" onclick="openDrawer('${c.id}')">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-slate-900 truncate">${esc(c.name)}</div>
+                  <div class="text-xs text-slate-500">${esc(c.phone)} &bull; ${esc(c.area || '—')}</div>
+                  <div class="flex flex-wrap gap-1 mt-1.5">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700">${esc(u.filterType || 'Filter')} · ${money(u.servicePrice)}</span>
+                    ${u.isMachineSale ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700">RO Sale</span>' : ''}
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  ${statusBadge(getUnitStatus(u))}
+                  <div class="text-xs font-bold text-slate-800 mt-1">${fmtDate(u.nextServiceDue)}</div>
+                  <div class="text-[10px] text-slate-400">${rel}</div>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100">
+                <a href="${waUrl(c, u)}" target="_blank" class="py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold text-center">WhatsApp</a>
+                <button onclick="quickReplace('${c.id}','${u.id}')" class="py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">✓ Replaced</button>
+                <button onclick="openDrawer('${c.id}')" class="py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">View / Edit</button>
+              </div>
+            </div>`;
+          }).join('');
+    }
+
+    // Batch WhatsApp Sender
+    window.startBatch = () => {
+      batchQueue = units
+        .filter(u => daysLeft(u.nextServiceDue) <= 7)
+        .sort((a, b) => (a.nextServiceDue || '').localeCompare(b.nextServiceDue || ''))
+        .map(u => ({ u, c: customers.find(x => x.id === u.customerId) }))
+        .filter(x => x.c);
+      batchIdx = 0;
+      $('batch-box').classList.remove('hidden');
+      updateBatchUI();
+      if (!batchQueue.length) toast('No due or overdue customers!');
+      else toast(`Queued ${batchQueue.length} due/overdue customers`);
+    };
+    function updateBatchUI() {
+      const total = batchQueue.length;
+      $('batch-count').textContent = `${Math.min(batchIdx, total)} / ${total}`;
+      $('batch-bar').style.width = total ? `${Math.min(100, Math.round((batchIdx / total) * 100))}%` : '0%';
+      $('batch-current').textContent = batchIdx < total ? `Next: ${batchQueue[batchIdx].c.name} (${batchQueue[batchIdx].c.area || ''})` : (total ? 'Batch completed!' : 'No due customers');
+    }
+    window.sendNextDue = () => {
+      if (!batchQueue.length) return toast('No due customers queued');
+      if (batchIdx >= batchQueue.length) return toast('All queued reminders opened!');
+      const { c, u } = batchQueue[batchIdx++];
+      updateBatchUI();
+      window.open(waUrl(c, u), '_blank');
+    };
+
+    window.quickReplace = (cid, uid) => {
+      const c = customers.find(x => x.id === cid), u = units.find(x => x.id === uid);
+      if (!c || !u) return;
+      openConfirm('Mark Replaced Today?', `Record filter replacement for ${c.name} (${money(u.servicePrice)}) and set next due to ${fmtDate(addDays(todayISO(), u.interval || 90))}?`, async () => {
+        const dt = todayISO(), nextDue = addDays(dt, u.interval || 90);
+        const logData = {
+          ticketId: `TKT-${1001 + logs.length}`, customerId: cid, unitId: uid, customerName: c.name,
+          date: dt, type: 'filter_service', partsReplaced: u.filterType || 'Filter',
+          newTds: u.outTds || null, technician: 'Self', amount: Number(u.servicePrice || 0), filterType: u.filterType || 'Filter'
+        };
+        if (cloud && user) {
+          await addDoc(colRef('service_logs'), logData);
+          await updateDoc(docRef('ro_units', uid), { lastServiceDate: dt, nextServiceDue: nextDue });
+        } else {
+          logs.unshift({ id: 'l-' + Date.now(), ...logData });
+          u.lastServiceDate = dt; u.nextServiceDue = nextDue;
+          renderAll();
+        }
+        toast('Replacement logged & income updated!');
+      });
+    };
+
+    // ==================== VIEW 2: CUSTOMERS ====================
+    window.setCustPill = p => {
+      custPill = p;
+      document.querySelectorAll('.c-pill').forEach(b => {
+        const active = b.dataset.pill === p;
+        b.className = `c-pill shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold ${active ? 'bg-indigo-600 text-white' : 'bg-white border border-slate-200 text-slate-600'}`;
+      });
+      renderCustomers();
+    };
+
+    window.renderCustomers = () => {
+      const q = ($('c-search').value || '').trim().toLowerCase();
+      const loc = $('c-locality').value;
+      const filtered = customers.filter(c => {
+        const cu = units.filter(u => u.customerId === c.id);
+        const u = cu[0];
+        const st = getCustStatus(c.id);
+        if (loc && c.area !== loc) return false;
+        if (custPill === 'sales' && !cu.some(x => x.isMachineSale)) return false;
+        if (custPill === 'service' && cu.some(x => x.isMachineSale)) return false;
+        if (custPill === 'overdue' && st !== 'over') return false;
+        if (custPill === 'soon' && !['today', 'soon'].includes(st)) return false;
+        if (q && !`${c.name} ${c.phone} ${c.area} ${c.address} ${c.customerCode} ${cu.map(x => x.unitCode).join(' ')}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $('cust-count-lbl').textContent = `Showing ${filtered.length} of ${customers.length} customers`;
+      $('customers-list').innerHTML = !filtered.length
+        ? '<div class="col-span-full bg-white p-8 rounded-2xl border text-center text-xs text-slate-400">No customers match your filter.</div>'
+        : filtered.map(c => {
+            const u = getCustPrimaryUnit(c.id);
+            const st = getUnitStatus(u);
+            return `<div onclick="openDrawer('${c.id}')" class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs hover:border-indigo-300 cursor-pointer transition space-y-2.5">
+              <div class="flex justify-between items-start gap-2">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm text-slate-900 truncate">${esc(c.name)}</div>
+                  <div class="text-xs text-slate-500">${esc(c.phone)} &bull; <span class="font-mono text-[11px]">${esc(c.customerCode || '')}</span></div>
+                  <div class="text-xs text-slate-500 mt-0.5 truncate">📍 ${esc(c.area || '—')}${c.address && c.address !== c.area ? ` (${esc(c.address)})` : ''}</div>
+                </div>
+                <div class="text-right shrink-0">
+                  ${statusBadge(st)}
+                  <div class="text-xs font-bold text-slate-800 mt-1">${u ? fmtDate(u.nextServiceDue) : '—'}</div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                <div class="flex flex-wrap gap-1">
+                  ${u?.isMachineSale ? `<span class="px-2 py-0.5 rounded-full font-bold bg-orange-50 text-orange-700">RO Sale ${u.machinePrice ? money(u.machinePrice) : ''}</span>` : ''}
+                  ${u ? `<span class="px-2 py-0.5 rounded-full font-bold bg-indigo-50 text-indigo-700">${esc(u.unitCode)} · ${money(u.servicePrice)}</span>` : '<span class="text-slate-400 italic">No unit</span>'}
+                </div>
+                <div class="flex gap-1.5" onclick="event.stopPropagation()">
+                  <a href="${waUrl(c, u)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">WA</a>
+                  ${u ? `<button onclick="openServiceModal('${c.id}','${u.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">Log</button>` : ''}
+                </div>
+              </div>
+            </div>`;
+          }).join('');
+    };
+
+    // ==================== CUSTOMER DRAWER (ALL 4 MODULES) ====================
+    window.openDrawer = (cid, focusUid = null) => {
+      activeCid = cid;
+      highlightUid = focusUid;
+      renderDrawer(cid);
+      $('drawer-bg').classList.remove('hidden');
+      $('drawer').classList.remove('translate-x-full');
+    };
+    window.closeDrawer = () => {
+      activeCid = null;
+      highlightUid = null;
+      $('drawer-bg').classList.add('hidden');
+      $('drawer').classList.add('translate-x-full');
+    };
+
+    function renderDrawer(cid) {
+      const c = customers.find(x => x.id === cid);
+      if (!c) return closeDrawer();
+      const cu = units.filter(u => u.customerId === cid);
+      const cl = logs.filter(l => l.customerId === cid);
+
+      $('d-name').textContent = c.name;
+      $('d-sub').textContent = `${c.customerCode || ''} • ${c.type || 'Residential'} • ${c.area || '—'}`;
+      $('d-edit').onclick = () => openCustomerModal(c);
+      $('d-del').onclick = () => openConfirm('Delete Customer?', `Delete ${c.name} and all linked RO units & service logs?`, async () => {
+        if (cloud && user) {
+          await deleteDoc(docRef('customers', c.id));
+          for (const u of cu) await deleteDoc(docRef('ro_units', u.id));
+          for (const l of cl) await deleteDoc(docRef('service_logs', l.id));
+        } else {
+          customers = customers.filter(x => x.id !== c.id);
+          units = units.filter(x => x.customerId !== c.id);
+          logs = logs.filter(x => x.customerId !== c.id);
+          renderAll();
+        }
+        closeDrawer(); toast('Customer deleted');
+      });
+
+      $('d-body').innerHTML = `
+        <!-- MODULE 1: CUSTOMER PROFILE -->
+        <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
+          <div class="flex flex-wrap gap-2">
+            <a href="tel:${esc(c.phone)}" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-bold text-slate-800">📞 ${esc(c.phone)}</a>
+            <a href="${waUrl(c, cu[0])}" target="_blank" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">💬 WhatsApp</a>
+            <a href="${gmapUrl(c)}" target="_blank" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-bold text-indigo-700">📍 Directions</a>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-600 pt-1">
+            <div><strong>Address:</strong> ${esc(c.address || c.area || '—')}</div>
+            <div><strong>Referral:</strong> ${esc(c.referralSource || '—')}</div>
+            <div><strong>GPS:</strong> ${c.lat && c.lng ? `${c.lat}, ${c.lng}` : 'Not pinned'}</div>
+            <div><strong>Notes:</strong> ${esc(c.notes || '—')}</div>
+          </div>
+        </div>
+
+        <!-- MODULE 2 & 3: RO UNITS + AMC & WARRANTY -->
+        <div class="space-y-2.5">
+          <div class="flex justify-between items-center">
+            <h4 class="font-extrabold text-sm text-slate-900">RO Units &amp; AMC (${cu.length})</h4>
+            <button onclick="openUnitModal('${c.id}')" class="px-3 py-1.5 rounded-xl grad-btn text-white text-xs font-bold">+ Add RO Unit</button>
+          </div>
+          ${!cu.length ? '<p class="text-xs text-slate-400 italic">No RO units mapped yet.</p>' : cu.map(u => `
+            <div class="p-3.5 rounded-2xl border ${highlightUid === u.id ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/30' : 'border-slate-200 bg-white'} space-y-2.5 text-xs shadow-xs">
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <span class="font-extrabold text-sm text-slate-900">${esc(u.brandModel || 'RO Purifier')}</span>
+                  <span class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded ml-1">${esc(u.unitCode)}</span>
+                  ${u.isMachineSale ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 ml-1">RO Sale ${u.machinePrice ? money(u.machinePrice) : ''}</span>` : ''}
+                  <div class="text-slate-500 mt-0.5">${esc(u.capacity || '15 LPH')} &bull; ${esc(u.ownership || 'Purchased')} &bull; Install: ${fmtDate(u.installDate)}</div>
+                </div>
+                ${statusBadge(getUnitStatus(u))}
+              </div>
+              <div class="text-slate-600"><strong>Specs:</strong> ${esc(u.specs || '—')}</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50 p-2.5 rounded-xl">
+                <div><span class="text-[10px] text-slate-400 block">Filter / Rate</span><strong>${esc(u.filterType || 'Filter')} · ${money(u.servicePrice)}</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">Next Due (${u.interval || 90}d)</span><strong class="text-indigo-700">${fmtDate(u.nextServiceDue)}</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">In / Out TDS</span><strong>${u.inTds ?? '—'} / ${u.outTds ?? '—'}</strong></div>
+                <div><span class="text-[10px] text-slate-400 block">AMC Plan</span><strong>${esc(u.amcType || 'None')}${u.amcExpiry ? ` (${fmtDate(u.amcExpiry)})` : ''}</strong></div>
+              </div>
+              <div class="flex flex-wrap justify-end gap-1.5 pt-1">
+                <button onclick="openQR('${c.id}','${u.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white font-bold">QR Tag</button>
+                <button onclick='openUnitModal("${c.id}",${JSON.stringify(u).replace(/'/g, "&apos;")})' class="px-2.5 py-1.5 rounded-xl border border-slate-200 font-bold">Edit Unit</button>
+                <button onclick="openServiceModal('${c.id}','${u.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">+ Log Service</button>
+              </div>
+            </div>`).join('')}
+        </div>
+
+        <!-- MODULE 4: SERVICE & TRANSACTION HISTORY -->
+        <div class="space-y-2">
+          <h4 class="font-extrabold text-sm text-slate-900">Service &amp; Transaction History (${cl.length})</h4>
+          ${!cl.length ? '<p class="text-xs text-slate-400 italic">No service or sale transactions yet.</p>' : cl.map(l => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-white text-xs flex justify-between items-start gap-2">
+              <div class="space-y-0.5">
+                <div class="font-bold text-slate-900">
+                  ${l.type === 'machine_sale' ? '🧊 Machine Sale' : l.type === 'complaint' ? '🔧 Complaint' : '💧 Filter Service'}
+                  <span class="font-mono text-[10px] text-slate-400 ml-1">${esc(l.ticketId || '')}</span>
+                </div>
+                <div class="text-slate-500">${esc(l.partsReplaced || l.filterType || 'Service')} &bull; Tech: ${esc(l.technician || '—')}${l.newTds ? ` &bull; TDS: ${l.newTds}` : ''}</div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-extrabold text-emerald-700">${money(l.amount)}</div>
+                <div class="text-[10px] text-slate-400">${fmtDate(l.date)}</div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+      lucide.createIcons();
+    }
+
+    // ==================== CRUD MODALS ====================
+    window.closeModal = id => $(id).classList.add('hidden');
+    function openConfirm(title, msg, onYes) {
+      $('confirm-title').textContent = title;
+      $('confirm-msg').textContent = msg;
+      $('modal-confirm').classList.remove('hidden');
+      $('confirm-yes').onclick = async () => { closeModal('modal-confirm'); await onYes(); };
+    }
+
+    window.openCustomerModal = (c = null) => {
+      $('mc-title').textContent = c ? 'Edit Customer Profile' : 'Add Customer';
+      $('cf-id').value = c?.id || '';
+      $('cf-code').value = c?.customerCode || `CUST-${1001 + customers.length}`;
+      $('cf-type').value = c?.type || 'Residential';
+      $('cf-name').value = c?.name || '';
+      $('cf-phone').value = c?.phone || '';
+      $('cf-area').value = c?.area || '';
+      $('cf-ref').value = c?.referralSource || '';
+      $('cf-addr').value = c?.address || '';
+      $('cf-lat').value = c?.lat || '';
+      $('cf-lng').value = c?.lng || '';
+      $('cf-notes').value = c?.notes || '';
+      $('modal-cust').classList.remove('hidden');
+    };
+
+    window.saveCustomer = async e => {
+      e.preventDefault();
+      const id = $('cf-id').value;
+      const area = $('cf-area').value.trim();
+      let lat = parseFloat($('cf-lat').value) || null, lng = parseFloat($('cf-lng').value) || null;
+      if (!lat || !lng) [lat, lng] = geocodeArea(area, customers.length);
+      const data = {
+        customerCode: $('cf-code').value, type: $('cf-type').value, name: $('cf-name').value.trim(),
+        phone: normPhone($('cf-phone').value), area, address: $('cf-addr').value.trim() || area,
+        referralSource: $('cf-ref').value.trim(), lat, lng, notes: $('cf-notes').value.trim()
+      };
+      if (cloud && user) {
+        if (id) await updateDoc(docRef('customers', id), data);
+        else {
+          const ref = await addDoc(colRef('customers'), data);
+          // Create a default RO unit for new customer so they appear in service pipeline immediately
+          const defF = filters[0] || { name: 'Filter', interval: 90, price: 300 };
+          await addDoc(colRef('ro_units'), {
+            customerId: ref.id, unitCode: `RO-${1001 + units.length}`, brandModel: 'RO Purifier',
+            capacity: '15 LPH', ownership: 'Purchased', isMachineSale: false, machinePrice: 0,
+            installDate: todayISO(), filterType: defF.name, interval: defF.interval, servicePrice: defF.price,
+            lastServiceDate: todayISO(), nextServiceDue: addDays(todayISO(), defF.interval),
+            specs: 'Sediment, Pre-Carbon, RO Membrane', inTds: null, outTds: null,
+            amcType: 'Pay-per-Visit', amcStart: '', amcExpiry: '', amcValue: 0, amcPaymentStatus: 'Paid'
+          });
+        }
+      } else {
+        if (id) Object.assign(customers.find(x => x.id === id), data);
+        else {
+          const cid = 'c-' + Date.now();
+          customers.push({ id: cid, ...data });
+          const defF = filters[0] || { name: 'Filter', interval: 90, price: 300 };
+          units.push({
+            id: 'u-' + Date.now(), customerId: cid, unitCode: `RO-${1001 + units.length}`, brandModel: 'RO Purifier',
+            capacity: '15 LPH', ownership: 'Purchased', isMachineSale: false, machinePrice: 0,
+            installDate: todayISO(), filterType: defF.name, interval: defF.interval, servicePrice: defF.price,
+            lastServiceDate: todayISO(), nextServiceDue: addDays(todayISO(), defF.interval),
+            specs: 'Sediment, Pre-Carbon, RO Membrane', inTds: null, outTds: null,
+            amcType: 'Pay-per-Visit', amcStart: '', amcExpiry: '', amcValue: 0, amcPaymentStatus: 'Paid'
+          });
+        }
+        renderAll();
+      }
+      closeModal('modal-cust');
+      toast(id ? 'Customer updated' : 'Customer & default RO unit added');
+    };
+
+    window.captureGPS = () => {
+      if (!navigator.geolocation) return toast('Geolocation not supported', true);
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          $('cf-lat').value = pos.coords.latitude.toFixed(5);
+          $('cf-lng').value = pos.coords.longitude.toFixed(5);
+          toast('GPS coordinates captured!');
+        },
+        () => toast('Could not fetch GPS. Check location permissions.', true)
+      );
+    };
+
+    window.openUnitModal = (cid, u = null) => {
+      $('mu-title').textContent = u ? 'Edit RO Unit & AMC' : 'Add RO Unit';
+      $('uf-id').value = u?.id || '';
+      $('uf-cid').value = cid;
+      $('uf-code').value = u?.unitCode || `RO-${1001 + units.length}`;
+      $('uf-own').value = u?.ownership || 'Purchased';
+      $('uf-model').value = u?.brandModel || '';
+      $('uf-cap').value = u?.capacity || '15 LPH';
+      $('uf-inst').value = u?.installDate || todayISO();
+      $('uf-mprice').value = u?.machinePrice ?? 0;
+      $('uf-issale').checked = !!u?.isMachineSale;
+      const fOpts = filters.length ? filters : [{ name: 'Filter', interval: 90, price: 300 }];
+      $('uf-ftype').innerHTML = fOpts.map(f => `<option value="${esc(f.name)}">${esc(f.name)} (${f.interval}d · ₹${f.price})</option>`).join('');
+      $('uf-ftype').value = u?.filterType || fOpts[0].name;
+      $('uf-int').value = u?.interval || 90;
+      $('uf-sprice').value = u?.servicePrice ?? 300;
+      $('uf-due').value = u?.nextServiceDue || addDays(todayISO(), u?.interval || 90);
+      $('uf-in').value = u?.inTds ?? '';
+      $('uf-out').value = u?.outTds ?? '';
+      $('uf-specs').value = u?.specs || 'Sediment, Pre-Carbon, RO Membrane';
+      $('uf-amc').value = u?.amcType || 'Pay-per-Visit';
+      $('uf-pay').value = u?.amcPaymentStatus || 'Paid';
+      $('uf-amcs').value = u?.amcStart || '';
+      $('uf-amce').value = u?.amcExpiry || '';
+      $('uf-amcv').value = u?.amcValue ?? 0;
+      $('modal-unit').classList.remove('hidden');
+    };
+
+    window.applyFilterDefaults = () => {
+      const f = filters.find(x => x.name === $('uf-ftype').value);
+      if (!f) return;
+      $('uf-int').value = f.interval || 90;
+      $('uf-sprice').value = f.price ?? 300;
+      $('uf-due').value = addDays($('uf-inst').value || todayISO(), f.interval || 90);
+    };
+
+    window.saveUnit = async e => {
+      e.preventDefault();
+      const id = $('uf-id').value, cid = $('uf-cid').value;
+      const c = customers.find(x => x.id === cid);
+      const isSale = $('uf-issale').checked, mPrice = Number($('uf-mprice').value) || 0;
+      const data = {
+        customerId: cid, unitCode: $('uf-code').value.trim(), ownership: $('uf-own').value,
+        brandModel: $('uf-model').value.trim() || 'RO Purifier', capacity: $('uf-cap').value.trim() || '15 LPH',
+        installDate: $('uf-inst').value || todayISO(), isMachineSale: isSale, machinePrice: mPrice,
+        filterType: $('uf-ftype').value || 'Filter', interval: Number($('uf-int').value) || 90,
+        servicePrice: Number($('uf-sprice').value) || 0, nextServiceDue: $('uf-due').value,
+        lastServiceDate: $('uf-inst').value || todayISO(),
+        inTds: $('uf-in').value ? Number($('uf-in').value) : null,
+        outTds: $('uf-out').value ? Number($('uf-out').value) : null,
+        specs: $('uf-specs').value.trim(), amcType: $('uf-amc').value, amcPaymentStatus: $('uf-pay').value,
+        amcStart: $('uf-amcs').value, amcExpiry: $('uf-amce').value, amcValue: Number($('uf-amcv').value) || 0
+      };
+      if (cloud && user) {
+        if (id) await updateDoc(docRef('ro_units', id), data);
+        else {
+          const ref = await addDoc(colRef('ro_units'), data);
+          if (isSale && mPrice > 0) {
+            await addDoc(colRef('service_logs'), {
+              ticketId: `TKT-${1001 + logs.length}`, customerId: cid, unitId: ref.id,
+              customerName: c?.name || '', date: data.installDate, type: 'machine_sale',
+              partsReplaced: 'New RO Machine Installation', newTds: data.outTds,
+              technician: 'Self', amount: mPrice, filterType: data.filterType
+            });
+          }
+        }
+      } else {
+        if (id) Object.assign(units.find(x => x.id === id), data);
+        else {
+          const uid = 'u-' + Date.now();
+          units.push({ id: uid, ...data });
+          if (isSale && mPrice > 0) {
+            logs.unshift({
+              id: 'l-' + Date.now(), ticketId: `TKT-${1001 + logs.length}`, customerId: cid, unitId: uid,
+              customerName: c?.name || '', date: data.installDate, type: 'machine_sale',
+              partsReplaced: 'New RO Machine Installation', newTds: data.outTds,
+              technician: 'Self', amount: mPrice, filterType: data.filterType
+            });
+          }
+        }
+        renderAll();
+      }
+      closeModal('modal-unit');
+      toast(id ? 'RO Unit updated' : 'RO Unit added');
+    };
+
+    window.openServiceModal = (cid, uid) => {
+      const c = customers.find(x => x.id === cid), u = units.find(x => x.id === uid);
+      if (!c || !u) return;
+      $('sf-cid').value = cid;
+      $('sf-uid').value = uid;
+      $('sf-banner').textContent = `${c.name} — ${u.brandModel || 'RO Purifier'} (${u.unitCode})`;
+      $('sf-tkt').value = `TKT-${1001 + logs.length}`;
+      $('sf-date').value = todayISO();
+      $('sf-type').value = 'filter_service';
+      $('sf-parts').value = u.filterType || 'Filter';
+      $('sf-tds').value = u.outTds ?? '';
+      $('sf-tech').value = '';
+      $('sf-amt').value = u.servicePrice ?? 300;
+      $('sf-due').value = addDays(todayISO(), u.interval || 90);
+      $('modal-srv').classList.remove('hidden');
+    };
+
+    window.updateSrvNextDue = () => {
+      const u = units.find(x => x.id === $('sf-uid').value);
+      $('sf-due').value = addDays($('sf-date').value || todayISO(), u?.interval || 90);
+    };
+
+    window.saveService = async e => {
+      e.preventDefault();
+      const cid = $('sf-cid').value, uid = $('sf-uid').value;
+      const c = customers.find(x => x.id === cid), u = units.find(x => x.id === uid);
+      const dt = $('sf-date').value || todayISO(), nextDue = $('sf-due').value;
+      const newTds = $('sf-tds').value ? Number($('sf-tds').value) : (u?.outTds ?? null);
+      const logData = {
+        ticketId: $('sf-tkt').value, customerId: cid, unitId: uid, customerName: c?.name || '',
+        date: dt, type: $('sf-type').value, partsReplaced: $('sf-parts').value.trim() || 'Filter Service',
+        newTds, technician: $('sf-tech').value.trim() || 'Self',
+        amount: Number($('sf-amt').value) || 0, filterType: u?.filterType || 'Filter'
+      };
+      if (cloud && user) {
+        await addDoc(colRef('service_logs'), logData);
+        await updateDoc(docRef('ro_units', uid), { lastServiceDate: dt, nextServiceDue: nextDue, outTds: newTds });
+      } else {
+        logs.unshift({ id: 'l-' + Date.now(), ...logData });
+        if (u) { u.lastServiceDate = dt; u.nextServiceDue = nextDue; u.outTds = newTds; }
+        renderAll();
+      }
+      closeModal('modal-srv');
+      toast('Service logged & income updated!');
+    };
+
+    // ==================== PRINTABLE QR TAG (qrcodejs) ====================
+    window.openQR = (cid, uid) => {
+      const c = customers.find(x => x.id === cid), u = units.find(x => x.id === uid);
+      const box = $('qr-code-box');
+      box.innerHTML = '';
+      new QRCode(box, { text: u.unitCode || u.id, width: 150, height: 150, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      $('qr-uid').textContent = u.unitCode;
+      $('qr-model').textContent = `${u.brandModel || 'RO Purifier'} (${u.capacity || '15 LPH'})`;
+      $('qr-cust').textContent = `${c.name} • ${c.phone}`;
+      $('modal-qr').classList.remove('hidden');
+    };
+
+    // ==================== QR SCANNER TO CHECK SERVICE HISTORY ====================
+    window.openScannerModal = () => {
+      $('qr-err').classList.add('hidden');
+      $('qr-manual-input').value = '';
+      $('modal-scanner').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeScannerModal = async () => {
+      await stopCameraScanner();
+      $('modal-scanner').classList.add('hidden');
+    };
+
+    async function stopCameraScanner() {
+      if (html5Qr && camRunning) {
+        try { await html5Qr.stop(); await html5Qr.clear(); } catch (e) {}
+      }
+      camRunning = false;
+      $('qr-cam-placeholder').classList.remove('hidden');
+      $('btn-cam-toggle').innerHTML = '<i data-lucide="camera" class="w-4 h-4"></i><span>Start Camera</span>';
+      lucide.createIcons();
+    }
+
+    window.toggleCameraScanner = async () => {
+      if (camRunning) return stopCameraScanner();
+      $('qr-err').classList.add('hidden');
+      try {
+        if (!html5Qr) html5Qr = new Html5Qrcode('qr-reader');
+        $('qr-cam-placeholder').classList.add('hidden');
+        await html5Qr.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 220, height: 220 } },
+          decodedText => handleScannedCode(decodedText),
+          () => {}
+        );
+        camRunning = true;
+        $('btn-cam-toggle').innerHTML = '<i data-lucide="square" class="w-4 h-4"></i><span>Stop Camera</span>';
+        lucide.createIcons();
+      } catch (err) {
+        $('qr-cam-placeholder').classList.remove('hidden');
+        $('qr-err').textContent = 'Camera unavailable or permission denied. Use "Upload QR Image", manual lookup, or Demo Scan below.';
+        $('qr-err').classList.remove('hidden');
+      }
+    };
+
+    window.scanQRImage = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      $('qr-err').classList.add('hidden');
+      try {
+        await stopCameraScanner();
+        if (!html5Qr) html5Qr = new Html5Qrcode('qr-reader');
+        const decoded = await html5Qr.scanFile(file, true);
+        handleScannedCode(decoded);
+      } catch (err) {
+        $('qr-err').textContent = 'Could not detect a valid QR code in that image.';
+        $('qr-err').classList.remove('hidden');
+      }
+      e.target.value = '';
+    };
+
+    window.handleScannedCode = async raw => {
+      let code = String(raw || '').trim();
+      if (!code) return toast('Enter a Unit ID or Phone to look up', true);
+      // Support JSON {"unitId":"RO-001"} or URL hash #unit=RO-001
+      try { const j = JSON.parse(code); code = j.unitId || j.unitCode || j.id || code; } catch (_) {}
+      if (code.includes('unit=')) code = code.split('unit=')[1].split('&')[0];
+      const q = code.trim().toLowerCase();
+
+      const matchedUnit = units.find(u => (u.unitCode || '').toLowerCase() === q || u.id.toLowerCase() === q);
+      const matchedCust = matchedUnit
+        ? customers.find(c => c.id === matchedUnit.customerId)
+        : customers.find(c => (c.customerCode || '').toLowerCase() === q || normPhone(c.phone) === normPhone(code) || (c.name || '').toLowerCase() === q);
+
+      if (!matchedCust) {
+        $('qr-err').textContent = `No RO Unit or Customer found for "${code}".`;
+        $('qr-err').classList.remove('hidden');
+        return;
+      }
+      await closeScannerModal();
+      openDrawer(matchedCust.id, matchedUnit?.id || getCustPrimaryUnit(matchedCust.id)?.id || null);
+      toast(`Opened ${matchedCust.name} (${matchedUnit?.unitCode || matchedCust.customerCode})`);
+    };
+
+    // ==================== VIEW 3: INTERACTIVE MAP ====================
+    function initMap() {
+      if (!map) {
+        map = L.map('leaflet-map').setView([28.7095, 77.0718], 13);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
+        markerLayer = L.layerGroup().addTo(map);
+      } else map.invalidateSize();
+      renderMap();
+    }
+    window.renderMap = () => {
+      if (!map) return;
+      markerLayer.clearLayers();
+      const loc = $('m-locality').value, stF = $('m-status').value, bounds = [];
+      const colors = { over: '#ef4444', today: '#f59e0b', soon: '#f59e0b', on: '#10b981' };
+      customers.forEach(c => {
+        if (!c.lat || !c.lng) return;
+        const u = getCustPrimaryUnit(c.id), st = getUnitStatus(u);
+        if (loc && c.area !== loc) return;
+        if (stF === 'over' && st !== 'over') return;
+        if (stF === 'soon' && !['today', 'soon'].includes(st)) return;
+        if (stF === 'on' && st !== 'on') return;
+        L.circleMarker([c.lat, c.lng], { radius: 8, fillColor: colors[st], color: '#fff', weight: 2, fillOpacity: 0.92 })
+          .bindPopup(`<div class="text-xs space-y-1.5 min-w-[170px]">
+            <div class="font-bold text-slate-900">${esc(c.name)}</div>
+            <div class="text-slate-500">${esc(c.area || '')} &bull; ${u?.isMachineSale ? 'RO Sale' : 'Filter Service'}</div>
+            <div><strong>Next Due:</strong> ${fmtDate(u?.nextServiceDue)}</div>
+            <div class="flex gap-1 pt-1">
+              <a href="${gmapUrl(c)}" target="_blank" class="px-2 py-1 rounded bg-slate-100 font-bold text-slate-800">Maps</a>
+              <a href="${waUrl(c, u)}" target="_blank" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold">WA</a>
+              <button onclick="openDrawer('${c.id}')" class="px-2 py-1 rounded bg-indigo-600 text-white font-bold">Profile</button>
+            </div>
+          </div>`)
+          .addTo(markerLayer);
+        bounds.push([c.lat, c.lng]);
+      });
+      if (bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+      $('map-stats').textContent = `Showing ${bounds.length} mapped customer pins across North-West Delhi.`;
+    };
+
+    // ==================== VIEW 4: MONTHLY INCOME ====================
+    function renderIncome() {
+      const mSet = new Set();
+      for (let y = 2026; y <= 2027; y++) {
+        const startM = y === 2026 ? 8 : 1;
+        for (let m = startM; m <= 12; m++) mSet.add(`${y}-${String(m).padStart(2, '0')}`);
+      }
+      units.forEach(u => { const mk = monthKey(u.nextServiceDue); if (/^\d{4}-\d{2}$/.test(mk)) mSet.add(mk); });
+      logs.forEach(l => { const mk = monthKey(l.date); if (/^\d{4}-\d{2}$/.test(mk)) mSet.add(mk); });
+
+      const months = [...mSet].sort();
+      const rows = months.map(mk => {
+        const expUnits = units.filter(u => monthKey(u.nextServiceDue) === mk);
+        const realLogs = logs.filter(l => monthKey(l.date) === mk);
+        return {
+          mk,
+          exp: expUnits.reduce((s, u) => s + Number(u.servicePrice || 0), 0),
+          expCnt: expUnits.length,
+          real: realLogs.reduce((s, l) => s + Number(l.amount || 0), 0),
+          realCnt: realLogs.length
+        };
+      });
+
+      const totExp = rows.reduce((s, r) => s + r.exp, 0);
+      const totReal = rows.reduce((s, r) => s + r.real, 0);
+      const totSales = logs.filter(l => l.type === 'machine_sale').reduce((s, l) => s + Number(l.amount || 0), 0);
+      const totSrv = logs.filter(l => l.type !== 'machine_sale').reduce((s, l) => s + Number(l.amount || 0), 0);
+      const maxVal = Math.max(1, ...rows.map(r => Math.max(r.exp, r.real)));
+      $('inc-tot-exp').textContent = money(totExp);
+      $('inc-tot-real').textContent = money(totReal);
+      $('inc-tot-sales').textContent = money(totSales);
+      $('inc-tot-srv').textContent = money(totSrv);
+
+      $('income-list').innerHTML = rows.map(r => `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="font-extrabold text-sm text-slate-900">${monthLabel(r.mk)}</span>
+            <span class="text-[11px] text-slate-400">${r.expCnt} due &bull; ${r.realCnt} collected</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="p-2 rounded-xl bg-indigo-50/80"><span class="text-[10px] font-bold text-indigo-500 block">EXPECTED</span><strong class="text-indigo-700">${money(r.exp)}</strong></div>
+            <div class="p-2 rounded-xl bg-emerald-50/80"><span class="text-[10px] font-bold text-emerald-600 block">REALIZED</span><strong class="text-emerald-700">${money(r.real)}</strong></div>
+          </div>
+          <div class="space-y-1">
+            <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-indigo-500 rounded-full" style="width:${Math.round((r.exp / maxVal) * 100)}%"></div></div>
+            <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${Math.round((r.real / maxVal) * 100)}%"></div></div>
+          </div>
+        </div>`).join('');
+    }
+
+    // ==================== VIEW 5: SETTINGS & DATA ====================
+    function renderSettings() {
+      $('wa-template').value = settings.messageTemplate || DEFAULT_WA_TEMPLATE;
+      $('filter-catalogue').innerHTML = !filters.length
+        ? '<p class="text-xs text-slate-400 py-2">No filters added.</p>'
+        : filters.map(f => `
+          <div class="py-2.5 flex justify-between items-center text-xs">
+            <div><div class="font-bold text-slate-900">💧 ${esc(f.name)}</div><div class="text-slate-500">Every ${f.interval}d &bull; Sell ${money(f.price)} &bull; Cost ${money(f.cost)}</div></div>
+            <div class="flex gap-1.5">
+              <button onclick='openFilterModal(${JSON.stringify(f).replace(/'/g, "&apos;")})' class="px-2.5 py-1 rounded-lg border font-semibold">Edit</button>
+              <button onclick="deleteFilter('${f.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">Del</button>
+            </div>
+          </div>`).join('');
+    }
+
+    window.openFilterModal = (f = null) => {
+      $('mf-title').textContent = f ? 'Edit Filter Type' : 'Add Filter Type';
+      $('ff-id').value = f?.id || ''; $('ff-name').value = f?.name || '';
+      $('ff-int').value = f?.interval || 90; $('ff-price').value = f?.price ?? 300; $('ff-cost').value = f?.cost ?? 0;
+      $('modal-filter').classList.remove('hidden');
+    };
+    window.saveFilter = async e => {
+      e.preventDefault();
+      const id = $('ff-id').value, data = { name: $('ff-name').value.trim(), interval: Number($('ff-int').value) || 90, price: Number($('ff-price').value) || 0, cost: Number($('ff-cost').value) || 0 };
+      if (cloud && user) { id ? await updateDoc(docRef('filters', id), data) : await addDoc(colRef('filters'), data); }
+      else { id ? Object.assign(filters.find(x => x.id === id), data) : filters.push({ id: 'f-' + Date.now(), ...data }); renderAll(); }
+      closeModal('modal-filter'); toast('Filter saved');
+    };
+    window.deleteFilter = id => openConfirm('Delete Filter?', 'Remove this filter type from the catalogue?', async () => {
+      if (cloud && user) await deleteDoc(docRef('filters', id));
+      else { filters = filters.filter(x => x.id !== id); renderAll(); }
+      toast('Filter deleted');
+    });
+
+    window.saveTemplate = async () => {
+      const tpl = $('wa-template').value.trim() || DEFAULT_WA_TEMPLATE;
+      settings.messageTemplate = tpl;
+      if (cloud && user) await setDoc(docRef('settings', 'main'), { messageTemplate: tpl });
+      toast('WhatsApp template saved!');
+    };
+
+    window.exportBackupJSON = () => {
+      const payload = {
+        app: 'Refill Register', version: 7, exportedAt: new Date().toISOString(),
+        customers: customers.map(c => {
+          const u = getCustPrimaryUnit(c.id) || {};
+          return {
+            id: c.id, type: u.isMachineSale ? 'machine' : 'service', name: c.name, phone: c.phone,
+            area: c.area, filterType: u.filterType || 'Filter', lastDate: u.lastServiceDate || u.installDate || '',
+            interval: u.interval || 90, price: u.servicePrice || 300, machinePrice: u.machinePrice || 0,
+            model: u.brandModel || '', note: c.notes || '', machineSaleDate: u.isMachineSale ? u.installDate : '',
+            nextDue: u.nextServiceDue || ''
+          };
+        }),
+        filters, transactions: logs, settings
+      };
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+      a.download = `AquaMap_RefillRegister_${todayISO()}.json`;
+      a.click();
+      toast('JSON backup downloaded!');
+    };
+
+    window.handleImportFile = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = async () => {
+        try {
+          const txt = r.result.trim();
+          if (txt.startsWith('{') || f.name.endsWith('.json')) {
+            const j = JSON.parse(txt);
+            if (!Array.isArray(j.customers)) throw new Error('Invalid JSON');
+            // Club machine + service duplicates by normalized 10-digit phone + lowercase name
+            const clubbed = new Map();
+            j.customers.forEach(raw => {
+              const p10 = normPhone(raw.phone), key = `${p10}|${String(raw.name || '').trim().toLowerCase()}`;
+              const ex = clubbed.get(key);
+              if (!ex) clubbed.set(key, { ...raw, phone: p10, hasSale: raw.type === 'machine' });
+              else {
+                if (raw.type === 'machine') { ex.hasSale = true; ex.machinePrice = Math.max(ex.machinePrice || 0, raw.machinePrice || 0); ex.machineSaleDate = raw.machineSaleDate || raw.lastDate; }
+                if (raw.nextDue && (!ex.nextDue || raw.nextDue > ex.nextDue)) ex.nextDue = raw.nextDue;
+                if (raw.price && (!ex.price || raw.price > ex.price)) ex.price = raw.price;
+              }
+            });
+            let added = 0;
+            for (const item of clubbed.values()) {
+              const [lat, lng] = geocodeArea(item.area, customers.length + added);
+              const cData = { customerCode: `CUST-${1001 + customers.length + added}`, name: item.name || 'Customer', phone: item.phone, area: item.area || 'Delhi', address: item.area || '', type: 'Residential', referralSource: 'JSON Import', lat, lng, notes: item.note || '' };
+              const uData = { unitCode: `RO-${1001 + units.length + added}`, brandModel: item.model || 'RO Purifier', capacity: '15 LPH', ownership: 'Purchased', isMachineSale: !!item.hasSale, machinePrice: Number(item.machinePrice) || 0, installDate: item.machineSaleDate || item.lastDate || todayISO(), filterType: item.filterType || 'Filter', interval: Number(item.interval) || 90, servicePrice: Number(item.price) || 300, lastServiceDate: item.lastDate || todayISO(), nextServiceDue: item.nextDue || addDays(todayISO(), 90), specs: 'Standard RO', inTds: null, outTds: null, amcType: 'Pay-per-Visit', amcStart: '', amcExpiry: '', amcValue: 0, amcPaymentStatus: 'Paid' };
+              if (cloud && user) { const cr = await addDoc(colRef('customers'), cData); await addDoc(colRef('ro_units'), { ...uData, customerId: cr.id }); }
+              else { const cid = 'imp-' + Date.now() + added; customers.push({ id: cid, ...cData }); units.push({ id: 'impu-' + Date.now() + added, customerId: cid, ...uData }); }
+              added++;
+            }
+            if (!cloud) renderAll();
+            toast(`Imported & clubbed ${added} customers from JSON!`);
+          } else {
+            // HTML Table import
+            const docObj = new DOMParser().parseFromString(txt, 'text/html');
+            const rows = [...docObj.querySelectorAll('table tr')].slice(1);
+            if (!rows.length) throw new Error('No HTML table rows found');
+            let added = 0;
+            for (const tr of rows) {
+              const cols = [...tr.querySelectorAll('td,th')].map(x => x.textContent.trim());
+              if (!cols[0]) continue;
+              const [lat, lng] = geocodeArea(cols[2] || 'Delhi', customers.length + added);
+              const cData = { customerCode: `CUST-${1001 + customers.length + added}`, name: cols[0], phone: normPhone(cols[1] || ''), area: cols[2] || 'Delhi', address: cols[3] || cols[2] || '', type: 'Residential', referralSource: 'HTML Import', lat, lng, notes: '' };
+              const uData = { unitCode: `RO-${1001 + units.length + added}`, brandModel: cols[4] || 'RO Purifier', capacity: '15 LPH', ownership: 'Purchased', isMachineSale: false, machinePrice: 0, installDate: todayISO(), filterType: 'Filter', interval: 90, servicePrice: 300, lastServiceDate: todayISO(), nextServiceDue: addDays(todayISO(), 90), specs: 'Standard RO', inTds: null, outTds: null, amcType: 'Pay-per-Visit', amcStart: '', amcExpiry: '', amcValue: 0, amcPaymentStatus: 'Paid' };
+              if (cloud && user) { const cr = await addDoc(colRef('customers'), cData); await addDoc(colRef('ro_units'), { ...uData, customerId: cr.id }); }
+              else { const cid = 'imp-' + Date.now() + added; customers.push({ id: cid, ...cData }); units.push({ id: 'impu-' + Date.now() + added, customerId: cid, ...uData }); }
+              added++;
+            }
+            if (!cloud) renderAll();
+            toast(`Imported ${added} customers from HTML!`);
+          }
+        } catch (err) { toast(err.message || 'Import failed', true); }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    };
+
+    window.confirmResetJC = () => openConfirm('Reset to 65 JC Customers?', 'This will replace current records with the pre-loaded 65 deduplicated JC customers and 66 transactions.', () => seedJCData(true));
+
+    // Export a clean, ready-to-host single-file index.html directly to the user's device
+    window.downloadAppHTML = () => {
+      const clone = document.documentElement.cloneNode(true);
+      ['attention-list', 'customers-list', 'income-list', 'filter-catalogue', 'lookup-results', 'd-body', 'qr-code-box', 'qr-reader'].forEach(id => {
+        const el = clone.querySelector('#' + id);
+        if (el) el.innerHTML = '';
+      });
+      const mapEl = clone.querySelector('#leaflet-map');
+      if (mapEl) { mapEl.innerHTML = ''; mapEl.className = 'w-full h-[65vh] min-h-[400px]'; }
+      ['home', 'customers', 'map', 'income', 'settings'].forEach(v => {
+        const sec = clone.querySelector('#view-' + v);
+        if (sec) sec.classList.toggle('hidden', v !== 'home');
+      });
+      ['modal-cust', 'modal-unit', 'modal-srv', 'modal-filter', 'modal-qr', 'modal-scanner', 'modal-confirm', 'auth-screen', 'drawer-bg', 'team-account-card'].forEach(id => {
+        const el = clone.querySelector('#' + id);
+        if (el) el.classList.add('hidden');
+      });
+      const drawer = clone.querySelector('#drawer');
+      if (drawer) drawer.classList.add('translate-x-full');
+      const toastEl = clone.querySelector('#toast');
+      if (toastEl) toastEl.classList.add('translate-y-16', 'opacity-0');
+      clone.querySelectorAll('head style').forEach(s => {
+        if (!s.textContent.includes('--bg: #f8fafc')) s.remove();
+      });
+      const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+      a.download = 'index.html';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast('index.html downloaded to your phone!');
+    };
+
+    // Boot App
+    window.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); boot(); });
+  </script>
+
+<iframe ng-non-bindable="" frameborder="0" hspace="0" marginheight="0" marginwidth="0" scrolling="no" tabindex="-1" vspace="0" width="100%" aria-hidden="true" id="I0_1797471666058" name="I0_1797471666058" src="https://himanshu-ro.firebaseapp.com/__/auth/iframe?apiKey=AIzaSyDwgR3_QAny5b_UoiAljsCtM9srMPf-Vm8&amp;appName=%5BDEFAULT%5D&amp;v=11.6.1&amp;eid=p&amp;usegapi=1&amp;jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.en.smUXTMp7CeY.O%2Fd%3D1%2Frs%3DAHpOoo_-UMASGI-dbLvJPxfO6N46l3l46A%2Fm%3D__features__#id=I0_1797471666058&amp;_gfid=I0_1797471666058&amp;parent=blob%3A%2F%2F&amp;pfname=&amp;rpctoken=68451086" style="position: absolute; top: -100px; width: 1px; height: 1px;"></iframe></body></html>
